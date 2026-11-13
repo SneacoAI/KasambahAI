@@ -1,0 +1,27 @@
+# Changelog
+
+## 2026-10-10 - Price revision
+
+- Reduced the current offer from PHP 7,500 to PHP 5,000 at the user's request, with all expanded Phase 1 features retained.
+- Updated the PDF source/generator and current planning/memory references; archived the previous offer.
+
+## 2026-10-08 - Revision 2: client visualization
+
+- Recorded detailed six-screen analysis and V01-V33 requirement mapping.
+- Expanded PHP 7,500 first-release scope to basic Home, Expenses/Reimbursements, Pantry/Shopping, Kids and restricted helper account alongside QR/chores.
+- Added optional chore review, deterministic expense/spending rules, stock/restock transactions, child-record permissions and bounded Medicine behavior.
+- Revised affected planning/memory files; retained advanced float, payroll, offline, AI and store publication as later work.
+- Preserved the source reference and archived the old offer PDF; revised client PDF/source and generator with the expanded scope.
+- Verified the revised three-page PDF visually and structurally; audited 28 Markdown files and complete V01-V33/M1-M12 coverage. Application implementation remains unstarted.
+
+## 2026-10-08 - Earlier scope (superseded where noted)
+
+- Created and visually verified a two-page client offer PDF for PHP 7,500, covering initial features, QR onboarding, scope exclusions, and arrangements to confirm. No signature section. Kept editable offer text and a PDF generation utility.
+
+- Revised onboarding specification: owner-generated QR, helper-entered name/mobile, proposed phone verification, automatic household joining, and synchronized owner/helper dashboards. Updated data/API/UX/testing and memory documentation.
+- Recorded app-store interest and the latest Expo/React Native recommendation as a pending platform choice; the original PWA architecture is not a finalized native specification.
+
+- Created the KasambahAI product, MVP, architecture, six-phase roadmap, data model, workflows, API contracts, UX, security, testing, and operations specifications.
+- Documented later petty cash, payroll, and AI boundaries.
+- Added shared coding-agent instructions and durable project/session memory.
+- Application implementation has not started; no services were provisioned or deployed.

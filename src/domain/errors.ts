@@ -1,0 +1,104 @@
+/**
+ * Server error codes -> words a person can act on. The server sends a stable code in
+ * `message` (and sometimes a ready sentence in `details`); the client owns the wording.
+ * Errors say what happened and what to do next. They never apologise.
+ */
+export type AppError = {
+  code: string;
+  message: string;
+  /** True when trying the same action again can succeed without changing anything. */
+  retryable: boolean;
+  kind: 'validation' | 'permission' | 'conflict' | 'not_found' | 'rate_limit' | 'network' | 'unknown';
+};
+
+const COPY: Record<string, { message: string; kind: AppError['kind']; retryable?: boolean }> = {
+  not_signed_in: { message: 'Your session ended. Sign in again to continue.', kind: 'permission' },
+  phone_not_verified: { message: 'Verify your mobile number first.', kind: 'permission' },
+  owner_only: { message: 'Only the household owner can do this.', kind: 'permission' },
+  not_assigned: { message: 'This chore is assigned to someone else.', kind: 'permission' },
+  upload_not_allowed: { message: 'You can no longer add photos here. Reload to see the latest.', kind: 'permission' },
+  not_found: { message: 'This is no longer available to you. It may have been removed or reassigned.', kind: 'not_found' },
+  stale_version: { message: 'Someone changed this just now. Reload to see the latest, then try again.', kind: 'conflict' },
+  invalid_transition: { message: 'This chore has already moved on. Reload to see where it stands.', kind: 'conflict' },
+  not_current_submission: { message: 'A newer submission arrived. Reload and review that one.', kind: 'conflict' },
+  idempotency_key_reused: { message: 'That was already sent with different details. Reload and check before trying again.', kind: 'conflict' },
+  already_in_household: { message: 'This number already belongs to a household.', kind: 'conflict' },
+  final_owner: { message: 'A household must keep one active owner.', kind: 'conflict' },
+  same_assignee: { message: 'This person already has the chore.', kind: 'conflict' },
+  task_archived: { message: 'This chore was archived and can no longer be changed.', kind: 'conflict' },
+  invitation_already_used: { message: 'This QR code was already used, so it cannot be revoked.', kind: 'conflict' },
+  photo_required: { message: 'Add a photo of the finished chore before sending.', kind: 'validation' },
+  photo_not_ready: { message: 'A photo did not finish uploading. Add it again, then send.', kind: 'validation' },
+  too_many_photos: { message: 'Attach up to 6 photos.', kind: 'validation' },
+  reason_required: { message: 'Add a short reason.', kind: 'validation' },
+  assignee_not_available: { message: 'Choose an active member of this household.', kind: 'validation' },
+  date_in_past: { message: 'Choose today or a later date.', kind: 'validation' },
+  invalid_schedule: { message: 'Check the schedule: something is missing.', kind: 'validation' },
+  invalid_due_time: { message: 'Enter a due time, like 7:30 AM.', kind: 'validation' },
+  invalid_title: { message: 'Give the chore a name of up to 120 characters.', kind: 'validation' },
+  invalid_display_name: { message: 'Enter a name of up to 80 characters.', kind: 'validation' },
+  invalid_household_name: { message: 'Enter a household name of up to 80 characters.', kind: 'validation' },
+  invalid_reason: { message: 'Keep the reason to 500 characters or fewer.', kind: 'validation' },
+  invalid_note: { message: 'Keep the note to 500 characters or fewer.', kind: 'validation' },
+  unsupported_media_type: { message: 'Use a JPEG, PNG or WebP photo.', kind: 'validation' },
+  file_too_large: { message: 'That photo is larger than 8 MB. Choose a smaller one.', kind: 'validation' },
+  not_an_image: { message: 'That file is not a photo. Choose a JPEG, PNG or WebP photo.', kind: 'validation' },
+  type_mismatch: { message: 'That photo could not be read. Take it again or choose another.', kind: 'validation' },
+  empty_file: { message: 'That photo is empty. Take it again or choose another.', kind: 'validation' },
+  upload_missing: { message: 'The photo did not reach the server. Check your connection and try again.', kind: 'network', retryable: true },
+  too_many_open_invitations: { message: 'Five QR codes are still open. Revoke one or wait for it to expire.', kind: 'rate_limit' },
+  too_many_attempts: { message: 'Too many tries. Wait ten minutes, then scan a fresh QR code.', kind: 'rate_limit' },
+  too_many_uploads: { message: 'Too many photos in the last hour. Wait a while, then try again.', kind: 'rate_limit' },
+  temporarily_unavailable: { message: 'The server is not responding. Try again in a moment.', kind: 'network', retryable: true },
+};
+
+/** Reasons returned (not raised) by accept_invitation / preview_invitation. */
+export const INVITE_REASON: Record<string, string> = {
+  not_found: 'This is not a KasambahAI household code. Ask the owner to show their QR code again.',
+  expired: 'This QR code expired. Ask the owner for a new QR.',
+  revoked: 'This QR code was cancelled. Ask the owner for a new QR.',
+  used: 'This QR code was already used. Ask the owner for a new QR.',
+  inactive_member: 'Your access to this household was turned off. Ask the owner to restore it.',
+  already_in_household: 'This number already belongs to another household.',
+};
+
+type ErrorLike = { message?: unknown; details?: unknown; code?: unknown; status?: unknown; name?: unknown } | null | undefined;
+
+export function toAppError(error: unknown): AppError {
+  const e = (error ?? {}) as ErrorLike & Record<string, unknown>;
+  const raw = typeof e?.message === 'string' ? e.message : '';
+  const bodyCode = typeof e?.code === 'string' ? e.code : '';
+
+  // Connectivity: fetch failures never carry a server code.
+  if (/network request failed|failed to fetch|load failed|networkerror|timed? ?out/i.test(raw)) {
+    return {
+      code: 'network',
+      message: 'No connection. Nothing was saved. Check your internet and try again.',
+      retryable: true,
+      kind: 'network',
+    };
+  }
+
+  const known = COPY[raw] ?? COPY[bodyCode];
+  if (known) {
+    return { code: COPY[raw] ? raw : bodyCode, message: known.message, retryable: known.retryable ?? false, kind: known.kind };
+  }
+
+  // Supabase Auth errors (OTP and rate limits).
+  if (/otp.*expired|token has expired|invalid.*(otp|token)/i.test(raw) || bodyCode === 'otp_expired') {
+    return { code: 'otp_invalid', message: 'That code is wrong or expired. Check it, or send a new code.', retryable: false, kind: 'validation' };
+  }
+  if (/rate limit|too many requests|security purposes/i.test(raw) || bodyCode === 'over_sms_send_rate_limit') {
+    return { code: 'rate_limited', message: 'Too many tries. Wait a minute, then try again.', retryable: true, kind: 'rate_limit' };
+  }
+  if (/sms|provider|twilio|unsupported phone/i.test(raw)) {
+    return {
+      code: 'sms_unavailable',
+      message: 'The verification text could not be sent. Check the number, then try again.',
+      retryable: true,
+      kind: 'network',
+    };
+  }
+
+  return { code: raw || 'unknown', message: 'That did not work, and nothing was saved. Try again.', retryable: true, kind: 'unknown' };
+}

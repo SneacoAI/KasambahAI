@@ -1,0 +1,53 @@
+# Security, privacy and role permissions
+
+Revision 2 includes receipts, finances and child/medicine records in Phase 1. This is a technical plan, not certification of legal compliance.
+
+## Access matrix
+
+| Resource/action | Owner | Helper |
+| --- | --- | --- |
+| Household, QR, grants and helper management | Own household manage | Own profile; no grant/invite powers |
+| Chores and reviews | Household manage/review | Assigned work and own history; cannot approve own review |
+| Expense details/receipt | Household read/review | Own claims/status only |
+| Spending, pending household amount, chart | Owner only | Denied including aggregates/exports |
+| Settlement/void | Owner only | Read own result; no approval/payment commands |
+| Pantry | Household manage | Explicit item/category view/update/create grants |
+| Shopping | Household manage | Assigned/permitted lines and authorized restock |
+| Child profile | Manage | Minimum identity for assigned work |
+| School/meal/medicine/general child notes | Manage/version/share | Only specifically shared records; assignment alone does not unlock whole child |
+| Child event | Manage/assign | Current assigned occurrence and necessary shared instructions; task-related updates |
+| Inbox/device settings | Own | Own |
+
+No child accounts. General helper/manager permissions never automatically grant payroll access later. Operator support access is exceptional, time-limited and logged.
+
+## Enforcement
+
+Verify sessions and current membership. RLS on all exposed tables/private Storage, plus explicit grants/constraints for row/column/state changes. Deny cross-workspace FKs and object links. User-editable metadata never authorizes role. Secure/invoker views must not bypass policies. Privileged functions need restricted execution, fixed search path and caller checks.
+
+Server-only credentials never enter public bundles. Direct Data API calls cannot bypass workflow rules. Protect cookie writes against CSRF where applicable, use narrow CORS and auth/upload/join rate limits. Redact access tokens, OTPs, QR links, contact details and file URLs.
+
+QR grants temporary helper membership, not permanent login. One-use expiry and verified phone reduce abuse; whoever holds a valid QR and verifies their own phone may redeem it first. Owner visibility/revocation and in-person presentation matter. [QR_ONBOARDING.md](QR_ONBOARDING.md).
+
+## Private content
+
+All completion photos, receipts and child/profile images are private. Download authorization follows parent-record permissions; paths alone do not authorize. Prefer short-lived access (five-minute signed link proposed) or authenticated proxy for stricter revocation. Remove metadata where feasible and validate actual image bytes/type/size. Reject active content such as SVG/HTML in image flow.
+
+Never share a private receipt/child URL in push. Generic alerts open authenticated detail. Realtime events and aggregate caches must be role-scoped; filter before counting/pagination to prevent information leakage.
+
+## Children and medicine
+
+Minimize fields; optional name/photo/grade/school, no compulsory IDs/birthdates. Parent controls sensitive notes/sharing. Explicit task assignment grants minimum necessary information, not an entire medical/school profile. Helpers cannot edit medicine instructions or infer clinical decisions. Separate acknowledgment from verified administration. No child/medicine content in general AI retrieval by default, now or later.
+
+Do not seed screenshot children's names or faces as actual client records. Keep development/testing synthetic. Sensitive access revocation must affect fresh requests and invalidate local caches; previously downloaded information cannot be retroactively erased from a person's knowledge.
+
+## Retention and privacy process
+
+Define retention by data class before real use. Proposed chore-image retention: 90 days after completion, subject to client agreement. Active references remain while needed. Receipts/financial audit and child/medicine records need separate purpose-based periods, correction/export/deletion process, dispute/legal-hold and backup-expiry rules. Do not apply chore-photo deletion automatically to receipts.
+
+Explain collection, purposes, sharing, processors, retention and request contact in plain language; assess appropriate lawful bases, especially child/health records. A consent checkbox alone is not treated as compliance. See [SOURCES.md](SOURCES.md).
+
+Future AI requires provider/data-use review, explicit feature settings, minimum necessary input and safe retention. No raw sensitive prompt payloads in general telemetry.
+
+## Threat tests
+
+Cross-household IDs; helper aggregate finance reads; other helper receipt URLs; shared child event revealing private medicine notes; stale grants after revocation; privilege mass assignment; forged review/payment actions; double settlement/restock; exposed push text; token replay; shared-device cache leak; later prompt injection.
