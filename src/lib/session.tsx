@@ -130,7 +130,7 @@ export function SessionProvider({ children }: PropsWithChildren) {
     if (active?.workspace) return { status: 'member', ...base, membership: { ...active, workspace: active.workspace } };
     if (context.data.memberships.some((m) => m.status === 'inactive')) return { status: 'inactive', ...base };
     return { status: 'noHousehold', ...base };
-  }, [session, context.isPending, context.isError, context.error, context.data, context.refetch]);
+  }, [session, context]);
 
   const value = useMemo(
     () => ({ state, pendingInvite, setPendingInvite, pendingName, setPendingName, refresh, signOut }),

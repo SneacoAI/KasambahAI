@@ -19,9 +19,9 @@ Platform selected and scaffolded: Expo SDK 58.0.25, React Native 0.88.1, React 1
 
 Implemented: three migrations (`supabase/migrations/`) for identity, memberships, one-use hashed QR invitations, audit, notifications, idempotency, private media with server-side byte verification (`supabase/functions/finalize-attachment`), and chores (versions, occurrences, submissions, review, problems, skip/restore/reassign, schedule edits, archive, hourly generation via pg_cron). All writes are command functions; tables are read-only through RLS. Domain rules in `src/domain`, API layer in `src/lib`, shared components in `src/ui`, tokens in `docs/design-tokens.css`.
 
-Not implemented: every screen (`src/app/` is absent, the app does not run), expenses, pantry, kids, integrated Home, reminders/push, orphan-upload cleanup, ESLint config.
+Not implemented: every screen (`src/app/` is absent, the app does not run), expenses, pantry, kids, integrated Home, reminders/push, orphan-upload cleanup.
 
-Verified on 13 November 2026: `npm test` domain rules 42/42 passed, token contrast tests 21/22 passed before one test was corrected and not re-run; `npm run test:db` 47/47 passed against the local stack after a fresh `supabase db reset` (QR joining and races, household isolation, helper privacy, private media, chore lifecycle, removed member). Not verified: typecheck, lint, any build, any device, real SMS, push, the style tile's appearance.
+Verified on 13 November 2026: `npm test` domain rules 42/42 passed, domain and token tests 64/64 passed after the token test was corrected; `npm run typecheck` passed; `npm run lint` passed with no warnings; `npm run test:db` 47/47 passed against the local stack after a fresh `supabase db reset` (QR joining and races, household isolation, helper privacy, private media, chore lifecycle, removed member). Style tile rendered and checked at 1400px and 375px. Not verified: any app build, any device, real SMS, push.
 
 Previously: no application source, migrations, cloud services, deployment or working screens. tools/build_client_offer.py is an artifact generator, not application implementation. Workspace D:\0Production\KasambahAI began empty; no Git repository has been initialized by these tasks.
 

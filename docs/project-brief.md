@@ -231,7 +231,7 @@ Full register in `docs/research-brief.md`.
 | App icon and splash | Generated in-repo (`scripts/make-icons.py`): burgundy leaf, cream numeral | Real, original | Store and launcher identity | — |
 | Sample data | None is seeded into the app | — | Synthetic names appear only in tests and this brief | — |
 
-**Style tile:** rendered 13 November 2026 at `style-tile.html`. **Not yet reviewed by the project owner.** It could not be screenshotted in this session, so it is unverified visually. Review it before screens are built.
+**Style tile:** rendered 13 November 2026 at `style-tile.html`. **Not yet reviewed by the project owner.** Checked on 13 November at 1400px and 375px: both fonts load, no horizontal overflow, every button is at least 48px tall (screenshot in `output/verification/style-tile-desktop.png`). Awaiting the project owner's reaction before screens are built.
 
 ## Tech
 

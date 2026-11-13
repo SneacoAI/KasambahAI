@@ -140,7 +140,7 @@
           <div class="pair" style="background: var(--color-kids); color: var(--color-kids-ink)">Kids</div>
           <div class="pair" style="background: var(--color-success-tint); color: var(--color-success)">✓ Done</div>
           <div class="pair" style="background: var(--color-waiting-tint); color: var(--color-waiting)">Waiting</div>
-          <div class="pair" style="background: var(--color-danger-tint); color: var(--color-danger)">! Late</div>
+          <div class="pair" style="background: var(--color-danger-tint); color: var(--color-danger)">Late</div>
           <div class="pair" style="background: var(--color-info-tint); color: var(--color-info)">Helper</div>
         </div>
         <p class="where">Client reference pastel tiles. Status reuses the same four tints, always with a word.</p>
@@ -197,7 +197,7 @@
       <div class="card stack">
         <div class="meta"><span>Filters, badges, progress</span><code>48px chips</code></div>
         <div class="row"><button class="chip" aria-pressed="true">Today</button><button class="chip" aria-pressed="false">Upcoming</button><button class="chip" aria-pressed="false">Completed</button></div>
-        <div class="row"><span class="badge done">✓ Done 8:12 AM</span><span class="badge wait">Waiting for review</span><span class="badge late">! Late</span><span class="badge info">Helper</span></div>
+        <div class="row"><span class="badge done">✓ Done 8:12 AM</span><span class="badge wait">Waiting for review</span><span class="badge late">Late</span><span class="badge info">Helper</span></div>
         <div class="bar" role="img" aria-label="3 of 6 chores done"><i></i></div>
         <div class="row"><button class="icon" aria-label="Notifications">◔</button><button class="icon" aria-label="Settings">⚙</button><button class="icon" aria-label="Add">＋</button><button class="icon warn" aria-label="Remove photo">✕</button></div>
       </div>
@@ -214,8 +214,9 @@
       </div>
       <div class="card stack">
         <div class="meta"><span>Chore row</span><code>status in words</code></div>
-        <div class="chore"><div class="thumb">W</div><div><p class="t-title">Water the plants</p><p class="t-small">Due 7:30 PM · Ate Lorna</p></div><span class="badge wait">To do</span></div>
-        <div class="chore"><div class="thumb">C</div><div><p class="t-title">Clean the bathroom</p><p class="t-small">Sent 8:12 AM · Ate Nena</p></div><span class="badge info">Review</span></div>
+        <div class="chore"><div class="thumb">W</div><div><p class="t-body" style="font-weight:700">Water the plants</p><p class="t-small">Due today 7:30 PM · Ate Lorna</p><p style="margin-top:4px"><span class="badge" style="background: var(--color-sunken)">To do</span></p></div><span aria-hidden="true" style="color: var(--color-ink-muted)">›</span></div>
+        <div class="chore"><div class="thumb">C</div><div><p class="t-body" style="font-weight:700">Clean the bathroom</p><p class="t-small">Sent 8:12 AM · Ate Nena</p><p style="margin-top:4px"><span class="badge wait">Needs review</span></p></div><span aria-hidden="true" style="color: var(--color-ink-muted)">›</span></div>
+        <div class="chore"><div class="thumb" style="background: var(--color-success-tint); color: var(--color-success)">✓</div><div><p class="t-body" style="font-weight:700">Wipe the dining table</p><p class="t-small">Done 9:30 AM · Ate Lorna</p><p style="margin-top:4px"><span class="badge done">✓ Done</span></p></div><span aria-hidden="true" style="color: var(--color-ink-muted)">›</span></div>
       </div>
       <div class="card stack">
         <div class="meta"><span>Module tiles and owner tabs</span><code>labels, not icons alone</code></div>

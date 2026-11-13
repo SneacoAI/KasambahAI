@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 import { tokens } from '@/theme/tokens';
 
-// @ts-expect-error plain .mjs script without types
 import { parseTokens, render } from '../../scripts/sync-tokens.mjs';
 
 function luminance(hex: string): number {
