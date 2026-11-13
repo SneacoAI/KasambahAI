@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KasambahAI style tile</title>
+<!-- Fonts load from Google Fonts for review only. The app bundles the same two families
+     from @expo-google-fonts, so nothing here is a production font decision. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Encode+Sans+Condensed:wght@600;800&family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- The only source of design values. Nothing below hard-codes a colour, size or radius
+     except the neutral tray, which is board chrome and not part of the product. -->
+<link rel="stylesheet" href="docs/design-tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #d9d9d9; color: var(--color-ink); font: 400 var(--size-body)/var(--leading-body) var(--font-body), sans-serif; }
+  .tray { max-width: 1320px; margin: 0 auto; padding: 24px 16px 48px; }
+  .tray > header { font: 600 13px/1.4 ui-monospace, monospace; color: #333; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } }
+  .col { display: grid; gap: 16px; }
+  .zone { font: 600 12px/1 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: #333; }
+  .card { background: var(--color-paper); border-radius: var(--radius-lg); padding: var(--space-4); }
+  .meta { display: flex; justify-content: space-between; gap: 8px; font: 600 var(--size-utility)/1.2 var(--font-display); letter-spacing: var(--tracking-utility); text-transform: uppercase; color: var(--color-ink-muted); margin-bottom: var(--space-3); }
+  .meta code { font: 500 12px/1.2 ui-monospace, monospace; letter-spacing: 0; text-transform: none; }
+
+  /* Colour */
+  .swatch { height: 76px; border-radius: var(--radius-md); border: var(--border-hairline) solid var(--color-line); background: var(--c); }
+  .ramp { display: grid; grid-template-columns: repeat(10, 1fr); height: 18px; margin-top: var(--space-2); border-radius: var(--radius-sm); overflow: hidden; }
+  .ramp i { background: color-mix(in oklab, var(--c) calc(var(--k) * 1%), var(--to)); }
+  .where { font-size: var(--size-small); color: var(--color-ink-muted); margin: var(--space-2) 0 0; }
+  .pairs { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2); }
+  .pair { border-radius: var(--radius-md); padding: var(--space-3); font: 600 var(--size-utility)/1.2 var(--font-display); letter-spacing: var(--tracking-utility); text-transform: uppercase; }
+
+  /* Type */
+  .aa { font: 800 96px/1 var(--font-display); letter-spacing: var(--tracking-display); color: var(--color-burgundy); }
+  .aa.body { font: 500 80px/1 var(--font-body); color: var(--color-ink); letter-spacing: 0; }
+  .aa.util { font: 600 40px/1.1 var(--font-display); letter-spacing: var(--tracking-utility); text-transform: uppercase; color: var(--color-ink); }
+  .scale { display: grid; gap: 2px; margin-top: var(--space-3); }
+  .scale div { display: flex; align-items: baseline; gap: var(--space-3); border-top: var(--border-hairline) solid var(--color-line); padding-top: 4px; }
+  .scale small { width: 86px; flex: none; font: 600 var(--size-utility)/1 var(--font-display); letter-spacing: var(--tracking-utility); text-transform: uppercase; color: var(--color-ink-muted); }
+  .t-leaf { font: 800 var(--size-leaf)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-display); }
+  .t-figure { font: 800 var(--size-figure)/var(--leading-tight) var(--font-display); letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; }
+  .t-heading { font: 800 var(--size-heading)/var(--leading-heading) var(--font-display); }
+  .t-title { font: 700 var(--size-title)/1.25 var(--font-body); }
+  .t-body { font: 400 var(--size-body)/var(--leading-body) var(--font-body); }
+  .t-small { font: 400 var(--size-small)/1.4 var(--font-body); color: var(--color-ink-muted); }
+  .t-utility { font: 600 var(--size-utility)/1.2 var(--font-display); letter-spacing: var(--tracking-utility); text-transform: uppercase; }
+
+  /* Controls */
+  .stack { display: grid; gap: var(--space-3); }
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  button, input { font: inherit; }
+  .btn { min-height: var(--tap-primary); padding: 0 var(--space-5); border-radius: var(--radius-md); border: var(--border-strong) solid transparent; font: 700 var(--size-body)/1 var(--font-body); cursor: pointer; width: 100%; transition: background var(--motion-press) ease-out, transform var(--motion-press) ease-out; }
+  .btn:active { transform: scale(.985); }
+  .btn:focus-visible, .chip:focus-visible, .field input:focus-visible, .icon:focus-visible { outline: var(--border-strong) solid var(--color-focus); outline-offset: 2px; }
+  .btn.primary { background: var(--color-burgundy); color: var(--color-on-burgundy); }
+  .btn.primary:hover, .btn.primary.is-pressed { background: var(--color-burgundy-pressed); }
+  .btn.secondary { background: var(--color-surface); color: var(--color-burgundy); border-color: var(--color-burgundy); }
+  .btn.quiet { background: var(--color-sunken); color: var(--color-ink); }
+  .btn.danger { background: var(--color-surface); color: var(--color-danger); border-color: var(--color-danger); }
+  .btn[disabled] { background: var(--color-sunken); color: var(--color-ink-muted); border-color: transparent; cursor: not-allowed; }
+  .field label { display: block; margin-bottom: 6px; font: 700 var(--size-small)/1.2 var(--font-body); }
+  .field input { width: 100%; min-height: var(--tap-primary); padding: 0 var(--space-4); border-radius: var(--radius-md); border: var(--border-strong) solid var(--color-line); background: var(--color-surface); color: var(--color-ink); font-size: var(--size-body); }
+  .field.error input { border-color: var(--color-danger); }
+  .field .msg { margin: 6px 0 0; font-size: var(--size-small); color: var(--color-danger); font-weight: 500; }
+  .chip { min-height: var(--tap-min); padding: 0 var(--space-4); border-radius: var(--radius-pill); border: 0; background: var(--color-sunken); color: var(--color-ink); font: 600 var(--size-utility)/1 var(--font-display); letter-spacing: var(--tracking-utility); text-transform: uppercase; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--color-burgundy); color: var(--color-on-burgundy); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-sm); font: 600 var(--size-utility)/1.2 var(--font-display); letter-spacing: var(--tracking-utility); text-transform: uppercase; }
+  .badge.done { background: var(--color-success-tint); color: var(--color-success); }
+  .badge.wait { background: var(--color-waiting-tint); color: var(--color-waiting); }
+  .badge.late { background: var(--color-danger-tint); color: var(--color-danger); }
+  .badge.info { background: var(--color-info-tint); color: var(--color-info); }
+  .bar { height: 10px; border-radius: var(--radius-pill); background: var(--color-sunken); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 50%; background: var(--color-burgundy); border-radius: var(--radius-pill); }
+  .icon { width: var(--tap-min); height: var(--tap-min); border-radius: var(--radius-md); border: 0; background: var(--color-sunken); color: var(--color-ink); font-size: 20px; cursor: pointer; }
+  .icon.warn { background: var(--color-danger-tint); color: var(--color-danger); }
+
+  /* Patterns */
+  .leaf { width: 104px; flex: none; border-radius: var(--radius-md); overflow: hidden; background: var(--color-surface); border: var(--border-hairline) solid var(--color-line); text-align: center; }
+  .leaf b { display: block; padding: 6px 0 5px; background: var(--color-burgundy); color: var(--color-on-burgundy); font: 600 var(--size-utility)/1 var(--font-display); letter-spacing: var(--tracking-utility); text-transform: uppercase; background-image: radial-gradient(circle at 50% 0, var(--color-paper) 3px, transparent 3.5px); background-size: 14px 8px; background-repeat: repeat-x; background-position: 0 -2px; padding-top: 12px; }
+  .leaf span { display: block; font: 800 var(--size-leaf)/.95 var(--font-display); letter-spacing: var(--tracking-display); color: var(--color-burgundy); padding-top: 4px; }
+  .leaf em { display: block; font: 600 var(--size-utility)/1 var(--font-display); letter-spacing: var(--tracking-utility); text-transform: uppercase; font-style: normal; color: var(--color-ink-muted); padding: 2px 0 8px; }
+  .today { display: flex; gap: var(--space-4); align-items: center; }
+  .today p { margin: 0; }
+  .chore { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3); background: var(--color-surface); border: var(--border-hairline) solid var(--color-line); border-radius: var(--radius-md); }
+  .chore .thumb { width: 52px; height: 52px; flex: none; border-radius: var(--radius-sm); background: var(--color-chores); color: var(--color-chores-ink); display: grid; place-items: center; font: 800 20px/1 var(--font-display); }
+  .chore div { flex: 1; min-width: 0; }
+  .chore p { margin: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+  .tile { aspect-ratio: 1 / 1.05; border-radius: var(--radius-md); display: grid; place-items: end start; padding: var(--space-2); font: 600 var(--size-utility)/1 var(--font-display); letter-spacing: var(--tracking-utility); text-transform: uppercase; }
+  .nav { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--color-surface); border: var(--border-hairline) solid var(--color-line); border-radius: var(--radius-md); }
+  .nav span { min-height: var(--tap-primary); display: grid; place-items: center; font: 600 var(--size-utility)/1 var(--font-display); letter-spacing: var(--tracking-utility); text-transform: uppercase; color: var(--color-ink-muted); }
+  .nav span[aria-current] { color: var(--color-burgundy); box-shadow: inset 0 3px 0 var(--color-burgundy); }
+  .empty { text-align: center; padding: var(--space-6) var(--space-4); background: var(--color-surface); border: var(--border-hairline) dashed var(--color-line); border-radius: var(--radius-md); }
+  .empty p { margin: 0 0 var(--space-2); }
+  .banner { display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-danger-tint); color: var(--color-danger); font-weight: 500; }
+  @media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:active { transform: none; } }
+</style>
+</head>
+<body>
+<main class="tray">
+  <header>KasambahAI style tile · direction "Kalendaryo" · reads docs/design-tokens.css · grey tray is board chrome, not product</header>
+  <div class="grid">
+
+    <section class="col" aria-label="Colour">
+      <div class="zone">1 Colour</div>
+      <div class="card" style="--c: var(--color-paper); --to: var(--color-ink)">
+        <div class="meta"><span>Paper · page</span><code>#F7F1E8</code></div>
+        <div class="swatch"></div>
+        <div class="ramp"><i style="--k:100"></i><i style="--k:94"></i><i style="--k:88"></i><i style="--k:80"></i><i style="--k:70"></i><i style="--k:58"></i><i style="--k:46"></i><i style="--k:34"></i><i style="--k:20"></i><i style="--k:0"></i></div>
+        <p class="where">Client reference cream. Unbleached calendar paper.</p>
+      </div>
+      <div class="card" style="--c: var(--color-surface); --to: var(--color-line)">
+        <div class="meta"><span>Surface · cards</span><code>#FFFDF9</code></div>
+        <div class="swatch"></div>
+        <div class="ramp"><i style="--k:100"></i><i style="--k:90"></i><i style="--k:80"></i><i style="--k:70"></i><i style="--k:60"></i><i style="--k:50"></i><i style="--k:40"></i><i style="--k:30"></i><i style="--k:15"></i><i style="--k:0"></i></div>
+        <p class="where">The brighter leaf on the pad. Sunken and Line are its lower steps.</p>
+      </div>
+      <div class="card" style="--c: var(--color-burgundy); --to: var(--color-surface)">
+        <div class="meta"><span>Burgundy · actions</span><code>#7A1F2E</code></div>
+        <div class="swatch"></div>
+        <div class="ramp" style="--to: #000"><i style="--k:55"></i><i style="--k:75"></i><i style="--k:100"></i><i style="--k:100; --to: var(--color-surface)"></i><i style="--k:80; --to: var(--color-surface)"></i><i style="--k:60; --to: var(--color-surface)"></i><i style="--k:42; --to: var(--color-surface)"></i><i style="--k:28; --to: var(--color-surface)"></i><i style="--k:16; --to: var(--color-surface)"></i><i style="--k:8; --to: var(--color-surface)"></i></div>
+        <p class="where">Client reference buttons. The calendar's red numerals, deepened. The only accent.</p>
+      </div>
+      <div class="card" style="--c: var(--color-ink); --to: var(--color-paper)">
+        <div class="meta"><span>Ink · text</span><code>#2A1B1C</code></div>
+        <div class="swatch"></div>
+        <div class="ramp"><i style="--k:100"></i><i style="--k:88"></i><i style="--k:76"></i><i style="--k:64"></i><i style="--k:52"></i><i style="--k:40"></i><i style="--k:28"></i><i style="--k:18"></i><i style="--k:8"></i><i style="--k:0"></i></div>
+        <p class="where">Warm overprint black. Muted ink (#6A5356) is the 4.5:1 floor for small text.</p>
+      </div>
+      <div class="card">
+        <div class="meta"><span>Module tiles and status</span><code>tint + ink</code></div>
+        <div class="pairs">
+          <div class="pair" style="background: var(--color-chores); color: var(--color-chores-ink)">Chores</div>
+          <div class="pair" style="background: var(--color-expenses); color: var(--color-expenses-ink)">Expenses</div>
+          <div class="pair" style="background: var(--color-pantry); color: var(--color-pantry-ink)">Pantry</div>
+          <div class="pair" style="background: var(--color-kids); color: var(--color-kids-ink)">Kids</div>
+          <div class="pair" style="background: var(--color-success-tint); color: var(--color-success)">✓ Done</div>
+          <div class="pair" style="background: var(--color-waiting-tint); color: var(--color-waiting)">Waiting</div>
+          <div class="pair" style="background: var(--color-danger-tint); color: var(--color-danger)">! Late</div>
+          <div class="pair" style="background: var(--color-info-tint); color: var(--color-info)">Helper</div>
+        </div>
+        <p class="where">Client reference pastel tiles. Status reuses the same four tints, always with a word.</p>
+      </div>
+    </section>
+
+    <section class="col" aria-label="Type">
+      <div class="zone">2 Type</div>
+      <div class="card">
+        <div class="meta"><span>Display · numerals</span><code>Encode Sans Condensed 800</code></div>
+        <div class="aa">13</div>
+        <p class="where">Wall-calendar numerals. Used for the date leaf, the one figure a card is about, and screen titles.</p>
+      </div>
+      <div class="card">
+        <div class="meta"><span>Body</span><code>Hanken Grotesk 400 / 500 / 700</code></div>
+        <div class="aa body">Aa</div>
+        <p class="t-body" style="margin: var(--space-3) 0 0">Punasan ang mesa at walisin ang sahig ng kusina bago mag-7:30 PM. Use the blue cloth for the counters.</p>
+      </div>
+      <div class="card">
+        <div class="meta"><span>Utility · labels</span><code>Encode Sans Condensed 600 caps</code></div>
+        <div class="aa util">Fri · Nov · ₱850</div>
+        <p class="where">Weekday strips, tab labels, badges. Both faces carry ₱, which decided the choice.</p>
+      </div>
+      <div class="card">
+        <div class="meta"><span>Scale</span><code>72 : 12 = 6 : 1</code></div>
+        <div class="scale">
+          <div><small>Leaf 72</small><span class="t-leaf" style="font-size: 56px">13</span></div>
+          <div><small>Figure 44</small><span class="t-figure">3/6</span></div>
+          <div><small>Heading 28</small><span class="t-heading">My tasks</span></div>
+          <div><small>Title 20</small><span class="t-title">Water the plants</span></div>
+          <div><small>Body 16</small><span class="t-body">Add a photo of the finished chore.</span></div>
+          <div><small>Small 14</small><span class="t-small">Due 7:30 PM · Ate Lorna</span></div>
+          <div><small>Utility 12</small><span class="t-utility">Waiting for review</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="col" aria-label="Controls">
+      <div class="zone">3 Controls</div>
+      <div class="card stack">
+        <div class="meta"><span>Buttons</span><code>56px tall</code></div>
+        <button class="btn primary">Send photo</button>
+        <button class="btn primary is-pressed">Send photo · pressed</button>
+        <button class="btn secondary">Choose from gallery</button>
+        <button class="btn quiet">Report a problem</button>
+        <button class="btn danger">Turn off access</button>
+        <button class="btn" disabled>Send photo · add a photo first</button>
+      </div>
+      <div class="card stack">
+        <div class="meta"><span>Fields</span><code>label always visible</code></div>
+        <div class="field"><label for="f1">Mobile number</label><input id="f1" placeholder="0917 123 4567" inputmode="tel"></div>
+        <div class="field error"><label for="f2">Due time</label><input id="f2" value="25:00" aria-invalid="true" aria-describedby="f2m"><p class="msg" id="f2m">Enter a due time, like 7:30 AM.</p></div>
+      </div>
+      <div class="card stack">
+        <div class="meta"><span>Filters, badges, progress</span><code>48px chips</code></div>
+        <div class="row"><button class="chip" aria-pressed="true">Today</button><button class="chip" aria-pressed="false">Upcoming</button><button class="chip" aria-pressed="false">Completed</button></div>
+        <div class="row"><span class="badge done">✓ Done 8:12 AM</span><span class="badge wait">Waiting for review</span><span class="badge late">! Late</span><span class="badge info">Helper</span></div>
+        <div class="bar" role="img" aria-label="3 of 6 chores done"><i></i></div>
+        <div class="row"><button class="icon" aria-label="Notifications">◔</button><button class="icon" aria-label="Settings">⚙</button><button class="icon" aria-label="Add">＋</button><button class="icon warn" aria-label="Remove photo">✕</button></div>
+      </div>
+    </section>
+
+    <section class="col" aria-label="Patterns">
+      <div class="zone">4 Patterns</div>
+      <div class="card">
+        <div class="meta"><span>Signature · calendar leaf</span><code>one per screen</code></div>
+        <div class="today">
+          <div class="leaf" aria-label="Friday, November 13"><b>Fri</b><span>13</span><em>Nov</em></div>
+          <div><p class="t-utility" style="color: var(--color-ink-muted)">Today's chores</p><p class="t-figure" style="color: var(--color-burgundy)">3/6</p><p class="t-small">1 waiting for your review</p></div>
+        </div>
+      </div>
+      <div class="card stack">
+        <div class="meta"><span>Chore row</span><code>status in words</code></div>
+        <div class="chore"><div class="thumb">W</div><div><p class="t-title">Water the plants</p><p class="t-small">Due 7:30 PM · Ate Lorna</p></div><span class="badge wait">To do</span></div>
+        <div class="chore"><div class="thumb">C</div><div><p class="t-title">Clean the bathroom</p><p class="t-small">Sent 8:12 AM · Ate Nena</p></div><span class="badge info">Review</span></div>
+      </div>
+      <div class="card stack">
+        <div class="meta"><span>Module tiles and owner tabs</span><code>labels, not icons alone</code></div>
+        <div class="tiles">
+          <div class="tile" style="background: var(--color-chores); color: var(--color-chores-ink)">Chores</div>
+          <div class="tile" style="background: var(--color-expenses); color: var(--color-expenses-ink)">Expenses</div>
+          <div class="tile" style="background: var(--color-pantry); color: var(--color-pantry-ink)">Pantry</div>
+          <div class="tile" style="background: var(--color-kids); color: var(--color-kids-ink)">Kids</div>
+        </div>
+        <div class="nav"><span aria-current="page">Home</span><span>Chores</span><span>Expenses</span><span>Pantry</span><span>Kids</span></div>
+      </div>
+      <div class="card stack">
+        <div class="meta"><span>Empty and failure</span><code>say what to do next</code></div>
+        <div class="empty"><p class="t-title">Wala pang naka-assign.</p><p class="t-small">Makikita mo rito ang mga gawain mo. Nothing is assigned to you yet.</p></div>
+        <div class="banner" role="alert"><span aria-hidden="true">!</span><span>The photo did not upload, so the chore is not sent. Check your connection and try again.</span></div>
+      </div>
+    </section>
+
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,418 @@
+import type { OccurrenceStatus } from '@/domain/chores';
+import { toAppError, type AppError } from '@/domain/errors';
+
+import { supabase } from './supabase';
+
+/** Thrown by every API helper, already worded for the person using the app. */
+export class ApiError extends Error {
+  readonly app: AppError;
+  constructor(app: AppError) {
+    super(app.message);
+    this.app = app;
+  }
+}
+
+export function asApiError(error: unknown): ApiError {
+  return error instanceof ApiError ? error : new ApiError(toAppError(error));
+}
+
+async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  let res;
+  try {
+    res = await supabase.rpc(fn, args);
+  } catch (e) {
+    throw asApiError(e);
+  }
+  if (res.error) throw asApiError(res.error);
+  return res.data as T;
+}
+
+async function rows<T>(query: PromiseLike<{ data: unknown; error: unknown }>): Promise<T> {
+  let res;
+  try {
+    res = await query;
+  } catch (e) {
+    throw asApiError(e);
+  }
+  if (res.error) throw asApiError(res.error);
+  return res.data as T;
+}
+
+// --- identity ----------------------------------------------------------------
+
+export type Role = 'owner' | 'helper';
+
+export type Membership = {
+  id: string;
+  workspace_id: string;
+  role: Role;
+  status: 'active' | 'inactive';
+  workspace: { name: string; timezone: string } | null;
+};
+
+export type Profile = { user_id: string; display_name: string; job_label: string | null };
+
+export type Member = {
+  membership_id: string;
+  user_id: string;
+  role: Role;
+  status: 'active' | 'inactive';
+  display_name: string | null;
+  job_label: string | null;
+  phone: string | null;
+  joined_at: string;
+  deactivated_at: string | null;
+};
+
+export async function fetchMyMemberships(userId: string): Promise<Membership[]> {
+  const data = await rows<any[]>(
+    supabase.from('memberships').select('id, workspace_id, role, status, workspaces(name, timezone)').eq('user_id', userId),
+  );
+  return data.map((m) => ({
+    id: m.id,
+    workspace_id: m.workspace_id,
+    role: m.role,
+    status: m.status,
+    workspace: Array.isArray(m.workspaces) ? (m.workspaces[0] ?? null) : (m.workspaces ?? null),
+  }));
+}
+
+export async function fetchMyProfile(userId: string): Promise<Profile | null> {
+  return rows<Profile | null>(
+    supabase.from('profiles').select('user_id, display_name, job_label').eq('user_id', userId).maybeSingle(),
+  );
+}
+
+export const createWorkspace = (householdName: string, displayName: string) =>
+  rpc<{ workspace_id: string; membership_id: string; created: boolean }>('create_workspace', {
+    p_household_name: householdName,
+    p_display_name: displayName,
+  });
+
+export const updateProfile = (displayName: string, jobLabel: string | null) =>
+  rpc<{ display_name: string; job_label: string | null }>('update_profile', {
+    p_display_name: displayName,
+    p_job_label: jobLabel,
+  });
+
+export const listMembers = (workspaceId: string) => rpc<Member[]>('list_members', { p_workspace: workspaceId });
+
+export const setMemberStatus = (membershipId: string, active: boolean) =>
+  rpc<{ membership_id: string; active: boolean; unresolved_assignments: number }>('set_member_status', {
+    p_membership: membershipId,
+    p_active: active,
+  });
+
+// --- invitations ---------------------------------------------------------------
+
+export type Invitation = { invitation_id: string; token: string; expires_at: string };
+export type InvitationRow = { id: string; expires_at: string; revoked_at: string | null; redeemed_at: string | null; result_membership_id: string | null };
+
+export const createInvitation = (workspaceId: string) => rpc<Invitation>('create_invitation', { p_workspace: workspaceId });
+export const revokeInvitation = (invitationId: string) => rpc('revoke_invitation', { p_invitation: invitationId });
+
+export const fetchInvitation = (invitationId: string) =>
+  rows<InvitationRow | null>(
+    supabase.from('invitations').select('id, expires_at, revoked_at, redeemed_at, result_membership_id').eq('id', invitationId).maybeSingle(),
+  );
+
+export type InvitePreview = {
+  status: 'valid' | 'expired' | 'revoked' | 'used' | 'not_found' | 'already_member' | 'inactive_member';
+  household_name: string | null;
+  expires_at: string | null;
+};
+export const previewInvitation = (token: string) => rpc<InvitePreview>('preview_invitation', { p_token: token });
+
+export type AcceptResult =
+  | { ok: true; workspace_id: string; membership_id: string; already_member: boolean }
+  | { ok: false; reason: string };
+export const acceptInvitation = (token: string, displayName: string) =>
+  rpc<AcceptResult>('accept_invitation', { p_token: token, p_display_name: displayName });
+
+// --- chores ----------------------------------------------------------------------
+
+export type Occurrence = {
+  id: string;
+  workspace_id: string;
+  task_id: string;
+  local_date: string;
+  due_local_time: string;
+  due_at: string;
+  assignee_membership_id: string;
+  status: OccurrenceStatus;
+  row_version: number;
+  current_submission_id: string | null;
+  title: string;
+  instructions: string;
+  photo_required: boolean;
+  review_required: boolean;
+  skip_reason: string | null;
+  redo_reason: string | null;
+  completed_at: string | null;
+  updated_at: string;
+};
+
+const OCCURRENCE_COLUMNS =
+  'id, workspace_id, task_id, local_date, due_local_time, due_at, assignee_membership_id, status, row_version, current_submission_id, title, instructions, photo_required, review_required, skip_reason, redo_reason, completed_at, updated_at';
+
+/** RLS decides what comes back: an owner gets the household's list, a helper only their own. */
+export const listOccurrences = (workspaceId: string, from: string, to: string) =>
+  rows<Occurrence[]>(
+    supabase
+      .from('occurrences')
+      .select(OCCURRENCE_COLUMNS)
+      .eq('workspace_id', workspaceId)
+      .gte('local_date', from)
+      .lte('local_date', to)
+      .order('local_date')
+      .order('due_at')
+      .limit(500),
+  );
+
+export type AttachmentRef = { id: string; object_path: string };
+export type Submission = {
+  id: string;
+  author_membership_id: string;
+  submitted_at: string;
+  note: string;
+  resulting_status: OccurrenceStatus;
+  photos: AttachmentRef[];
+};
+export type Review = { id: string; submission_id: string; decision: 'approve' | 'redo'; comment: string; decided_at: string };
+export type Issue = { id: string; reason: string; created_at: string; resolved_at: string | null; resolution_note: string | null; photo: AttachmentRef | null };
+
+export type OccurrenceDetail = {
+  occurrence: Occurrence;
+  references: AttachmentRef[];
+  submissions: Submission[];
+  reviews: Review[];
+  issues: Issue[];
+};
+
+const one = <T,>(value: T | T[] | null | undefined): T | null => (Array.isArray(value) ? (value[0] ?? null) : (value ?? null));
+
+export async function fetchOccurrenceDetail(occurrenceId: string): Promise<OccurrenceDetail | null> {
+  const occurrence = await rows<Occurrence | null>(
+    supabase.from('occurrences').select(OCCURRENCE_COLUMNS).eq('id', occurrenceId).maybeSingle(),
+  );
+  if (!occurrence) return null;
+
+  const [references, submissions, reviews, issues] = await Promise.all([
+    rows<any[]>(supabase.from('occurrence_references').select('attachments(id, object_path)').eq('occurrence_id', occurrenceId)),
+    rows<any[]>(
+      supabase
+        .from('submissions')
+        .select('id, author_membership_id, submitted_at, note, resulting_status, submission_attachments(attachments(id, object_path))')
+        .eq('occurrence_id', occurrenceId)
+        .order('submitted_at', { ascending: false }),
+    ),
+    rows<Review[]>(
+      supabase.from('task_reviews').select('id, submission_id, decision, comment, decided_at').eq('occurrence_id', occurrenceId).order('decided_at', { ascending: false }),
+    ),
+    rows<any[]>(
+      supabase
+        .from('issues')
+        .select('id, reason, created_at, resolved_at, resolution_note, attachments(id, object_path)')
+        .eq('occurrence_id', occurrenceId)
+        .order('created_at', { ascending: false }),
+    ),
+  ]);
+
+  return {
+    occurrence,
+    references: references.map((r) => one<AttachmentRef>(r.attachments)).filter((a): a is AttachmentRef => Boolean(a)),
+    submissions: submissions.map((s) => ({
+      id: s.id,
+      author_membership_id: s.author_membership_id,
+      submitted_at: s.submitted_at,
+      note: s.note,
+      resulting_status: s.resulting_status,
+      photos: (s.submission_attachments ?? []).map((l: any) => one<AttachmentRef>(l.attachments)).filter(Boolean) as AttachmentRef[],
+    })),
+    reviews,
+    issues: issues.map((i) => ({
+      id: i.id,
+      reason: i.reason,
+      created_at: i.created_at,
+      resolved_at: i.resolved_at,
+      resolution_note: i.resolution_note,
+      photo: one<AttachmentRef>(i.attachments),
+    })),
+  };
+}
+
+export type RecurrenceKind = 'once' | 'daily' | 'weekly' | 'monthly';
+
+export type TaskInput = {
+  title: string;
+  instructions: string;
+  assignee: string;
+  recurrence: RecurrenceKind;
+  dueTime: string;
+  onceDate: string | null;
+  weekdays: number[] | null;
+  monthDay: number | null;
+  photoRequired: boolean;
+  reviewRequired: boolean;
+};
+
+const taskArgs = (input: TaskInput) => ({
+  p_title: input.title,
+  p_instructions: input.instructions,
+  p_assignee: input.assignee,
+  p_recurrence: input.recurrence,
+  p_due_time: input.dueTime,
+  p_once_date: input.recurrence === 'once' ? input.onceDate : null,
+  p_weekdays: input.recurrence === 'weekly' ? input.weekdays : null,
+  p_month_day: input.recurrence === 'monthly' ? input.monthDay : null,
+  p_photo_required: input.photoRequired,
+  p_review_required: input.reviewRequired,
+});
+
+export const createTask = (workspaceId: string, input: TaskInput, referenceIds: string[], idempotencyKey: string) =>
+  rpc<{ task_id: string; occurrences_created: number }>('create_task', {
+    p_workspace: workspaceId,
+    ...taskArgs(input),
+    p_reference_ids: referenceIds,
+    p_idempotency_key: idempotencyKey,
+  });
+
+export type TaskWithSchedule = {
+  id: string;
+  title: string;
+  instructions: string;
+  row_version: number;
+  archived_at: string | null;
+  schedule: {
+    assignee_membership_id: string;
+    recurrence: RecurrenceKind;
+    once_date: string | null;
+    weekdays: number[] | null;
+    month_day: number | null;
+    due_local_time: string;
+    photo_required: boolean;
+    review_required: boolean;
+    version_no: number;
+  } | null;
+};
+
+export async function fetchTask(taskId: string): Promise<TaskWithSchedule | null> {
+  const task = await rows<any | null>(
+    supabase.from('tasks').select('id, title, instructions, row_version, archived_at').eq('id', taskId).maybeSingle(),
+  );
+  if (!task) return null;
+  const versions = await rows<any[]>(
+    supabase
+      .from('schedule_versions')
+      .select('assignee_membership_id, recurrence, once_date, weekdays, month_day, due_local_time, photo_required, review_required, version_no')
+      .eq('task_id', taskId)
+      .order('version_no', { ascending: false })
+      .limit(1),
+  );
+  return { ...task, schedule: versions[0] ?? null };
+}
+
+export const updateTask = (taskId: string, expectedVersion: number, input: TaskInput, newReferenceIds: string[]) =>
+  rpc<{ effective_from: string; occurrences_updated: number; occurrences_skipped: number; occurrences_created: number }>('update_task', {
+    p_task: taskId,
+    p_expected_version: expectedVersion,
+    ...taskArgs(input),
+    p_new_reference_ids: newReferenceIds,
+    p_keep_references: true,
+  });
+
+export const archiveTask = (taskId: string, expectedVersion: number) =>
+  rpc<{ archived: boolean; occurrences_cancelled?: number }>('archive_task', { p_task: taskId, p_expected_version: expectedVersion });
+
+export type CommandResult = { status: OccurrenceStatus; row_version: number; replayed?: boolean };
+
+export const submitOccurrence = (
+  occurrence: Pick<Occurrence, 'id' | 'row_version'>, attachmentIds: string[], note: string, idempotencyKey: string,
+) =>
+  rpc<CommandResult & { submission_id: string }>('submit_occurrence', {
+    p_occurrence: occurrence.id,
+    p_expected_version: occurrence.row_version,
+    p_attachment_ids: attachmentIds,
+    p_note: note,
+    p_client_captured_at: new Date().toISOString(),
+    p_idempotency_key: idempotencyKey,
+  });
+
+export const reportIssue = (
+  occurrence: Pick<Occurrence, 'id' | 'row_version'>, reason: string, attachmentId: string | null, idempotencyKey: string,
+) =>
+  rpc<CommandResult>('report_issue', {
+    p_occurrence: occurrence.id,
+    p_expected_version: occurrence.row_version,
+    p_reason: reason,
+    p_attachment_id: attachmentId,
+    p_idempotency_key: idempotencyKey,
+  });
+
+export const reviewOccurrence = (
+  occurrence: Pick<Occurrence, 'id' | 'row_version'>, submissionId: string, decision: 'approve' | 'redo', comment: string,
+) =>
+  rpc<CommandResult>('review_occurrence', {
+    p_occurrence: occurrence.id,
+    p_submission: submissionId,
+    p_expected_version: occurrence.row_version,
+    p_decision: decision,
+    p_comment: comment,
+  });
+
+export type OwnerAction = 'resolve' | 'skip' | 'restore' | 'reassign';
+export const occurrenceAction = (
+  occurrence: Pick<Occurrence, 'id' | 'row_version'>, action: OwnerAction, reason: string, newAssignee: string | null = null,
+) =>
+  rpc<CommandResult>('occurrence_action', {
+    p_occurrence: occurrence.id,
+    p_expected_version: occurrence.row_version,
+    p_action: action,
+    p_reason: reason,
+    p_new_assignee: newAssignee,
+  });
+
+// --- home, activity, inbox -----------------------------------------------------
+
+export type HomeSummary = {
+  today: string;
+  chores_due_today: number;
+  chores_completed_today: number;
+  chores_needs_review: number;
+  chores_blocked: number;
+  unread_notifications: number;
+};
+export const fetchHomeSummary = (workspaceId: string) => rpc<HomeSummary>('home_summary', { p_workspace: workspaceId });
+
+export type ActivityEvent = {
+  id: number;
+  actor_membership_id: string | null;
+  action: string;
+  object_type: string;
+  object_id: string | null;
+  metadata: { title?: string; name?: string; status?: string } | null;
+  created_at: string;
+};
+export const listActivity = (workspaceId: string, limit = 20) =>
+  rows<ActivityEvent[]>(
+    supabase
+      .from('audit_events')
+      .select('id, actor_membership_id, action, object_type, object_id, metadata, created_at')
+      .eq('workspace_id', workspaceId)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(limit),
+  );
+
+export type Notification = { id: string; kind: string; summary: string; source_type: string; source_id: string | null; read_at: string | null; created_at: string };
+export const listNotifications = (workspaceId: string) =>
+  rows<Notification[]>(
+    supabase
+      .from('notifications')
+      .select('id, kind, summary, source_type, source_id, read_at, created_at')
+      .eq('workspace_id', workspaceId)
+      .order('created_at', { ascending: false })
+      .limit(50),
+  );
+export const markNotificationsRead = (workspaceId: string, ids: string[] | null = null) =>
+  rpc<number>('mark_notifications_read', { p_workspace: workspaceId, p_ids: ids });

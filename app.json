@@ -1,5 +1,60 @@
 {
-  "plugins": [
-    "expo-sqlite"
-  ]
+  "expo": {
+    "name": "KasambahAI",
+    "slug": "kasambahai",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "kasambahai",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F7F1E8",
+    "ios": {
+      "bundleIdentifier": "app.kasambahai.mobile",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "app.kasambahai.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#7A1F2E",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F7F1E8",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "KasambahAI uses the camera to scan a household QR code and to take photos of finished chores.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "KasambahAI lets you choose a photo of a finished chore from your gallery.",
+          "cameraPermission": "KasambahAI uses the camera to take photos of finished chores.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false,
+      "reactCompiler": true
+    }
+  }
 }

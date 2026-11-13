@@ -1,28 +1,23 @@
 # Development handoff
 
-Read [AGENTS](../AGENTS.md), [MEMORY](../MEMORY.md), [state](PROJECT_STATE.md), [reference analysis](../docs/REFERENCE_ANALYSIS.md), [MVP](../docs/MVP.md) and [backlog](../docs/BACKLOG.md).
+Updated 13 November 2026. Read [AGENTS](../AGENTS.md), [MEMORY](../MEMORY.md), [state](PROJECT_STATE.md), [MVP](../docs/MVP.md), [backlog](../docs/BACKLOG.md) and [design brief](../docs/project-brief.md).
 
-## Current change
+## Where the work stopped
 
-On 10 October 2026, the user reduced the quotation to PHP 5,000 with the same expanded feature scope. Use the current PDF, not archived offers.
+Session ended at a usage limit, mid-slice 1A. The backend for accounts, QR joining, private media and chores is implemented and tested. The app has its theme, API layer and shared components but **no screens yet**: `src/app/` does not exist, so the app does not run.
 
-The user's visualization expands first delivery from chores to a household system. PHP 5,000 offer now includes basic Home/Chores/Expenses/Pantry/Kids and helper account. Do not use the archived old offer or old exclusions.
+## Next steps, in order
 
-## Next steps
+1. Open `style-tile.html` in a browser and react to it; adjust `docs/design-tokens.css`, then `npm run tokens`.
+2. Write routes under `src/app/` (Expo Router; in SDK 58 import tabs from `expo-router/js-tabs`): gate `index`, `(auth)` welcome/phone/verify, `join` (QR scan with `expo-camera` `CameraView` plus paste-code fallback), `(setup)` join-confirm and create-household, owner tabs Home and Chores, chore create/edit, occurrence detail with review and owner actions, helpers list and QR invite screen (poll every 5 s), helper My tasks and photo submission, inbox, account. Wireframes and the state table are in `docs/project-brief.md`.
+3. Run `npm run typecheck`, `npm run lint` (ESLint config not yet created), `npx expo export --platform web`, then the full journey in a browser against the local stack.
+4. Fill the Verification table in `docs/project-brief.md` and the originality gate in `docs/reference-register.md`.
+5. Continue the backlog: P1-07 expenses onward. Reminders/outbox, push, and orphan-upload cleanup are not built.
 
-1. Reinspect files; application implementation has not begun.
-2. Resolve frontend/pilot access: Expo/React Native is latest recommendation, not an explicit confirmed choice. Verify current packages/docs.
-3. Start P1-01/02 with synthetic data. Prove QR/name/mobile/verification/dashboard synchronization, camera formats and notifications on agreed devices.
-4. Implement memberships and record grants before real expense/child information.
-5. Build 1A chore slice including optional review; then expense review/settlement/spending, pantry/shopping, child records/events and integrated Home.
-6. Use full M1-M12 acceptance before claiming first release. No delivery date is committed.
+## Local environment
+
+`npm run db:start` (Docker required), `npm test`, `npm run test:db`. `.env` holds the local URL and publishable key and is git-ignored; see `.env.example`. Local phone sign-in works only for the eight synthetic numbers in `supabase/config.toml` (`[auth.sms.test_otp]`); that is a local test facility, not SMS delivery. A real SMS provider, a hosted Supabase project and real devices are all still missing.
 
 ## Preserve boundaries
 
-QR is enrollment, not daily login. Default chore review off, but Needs Review works when enabled. Paid means recorded settlement, not money sent. Helpers see own claims, not household finances; child/pantry permission is explicit. Medicine records are owner-entered notes/reminders, with no clinical advice or verified-dose inference. Camera/gallery stay available.
-
-Advanced cash float and payroll are later; manual receipt/stock/child workflows are included now. No AI, offline queue or public store publication in first offer. Do not collect or log private child/receipt data for tests.
-
-## Session reporting
-
-Update exact package IDs, behavior, files/migrations, executed checks/results, known defects and next action. Distinguish proposed defaults from actual implementation. Never write secrets or household personal details into memory.
+Unchanged from before: QR is enrollment, not login; review defaults off; Paid is a record, not a transfer; helpers see only their own and explicitly shared records; no AI, payroll, offline queue or store release.

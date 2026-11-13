@@ -1,0 +1,320 @@
+# Project Brief — KasambahAI
+
+Design brief for the mobile app. Product scope lives in `MVP.md`, `UX.md` and `REFERENCE_ANALYSIS.md`; this file records the design decisions and why.
+
+## Workflow status
+
+**Current stage:** build (slice 1A: accounts, QR joining, chores, helper dashboard)
+**Stage state:** in progress. Tokens, theme, API layer and shared components exist; **no screens are built yet**.
+**Last confirmed:** 13 November 2026. The owner of this project gave the direction in writing ("follow the reference's warm cream background, burgundy actions, pastel module tiles, rounded cards and mobile navigation") and asked for work to continue without approval stops.
+**Open decisions:** see "Assumptions made without asking" below. The style tile has been rendered but **not yet reacted to**; tokens are cheap to change.
+**Decision owner / approvers:** the project owner (John), on behalf of the client household.
+
+### Assumptions made without asking
+
+The interview was not run as a conversation: the request said to proceed. These were answered from the repository's specifications instead. Each is easy to reverse.
+
+1. **Scope:** new build, whole product; design the helper's task screen first because it has the hardest conditions.
+2. **Reference:** keep the palette family, rounded cards, tiles and tab structure. Do not keep the photographs, portraits, serif greeting or exact layout.
+3. **Risk budget:** one big risk (the calendar leaf and oversized numerals), everything else disciplined.
+4. **Mode:** light only, as in the reference. No dark theme in Phase 1.
+5. **Language:** English interface with the documented Filipino empty state for helpers. Strings are not yet centralised; a Phase 2 language toggle needs that extraction.
+6. **Fonts:** free, open-licence only.
+7. **Motion:** subtle. Press feedback only; no entrance animation.
+
+---
+
+## What
+
+**In one sentence:** A phone app where a household owner writes down the day's chores once, and each helper sees their own list and proves a chore is done with a photo.
+**Platform:** Mobile app, Android first and iOS, built with Expo / React Native. Web build is used for development checks only.
+**Stakes:** Client work for one real household.
+**Starting point:** Blank slate with a client-supplied visual reference.
+**Scope:** Full product (about 30 screens across seven modules). This slice: 16 screens.
+**Priority screen:** Helper → My tasks → one chore → send photo.
+
+## Who
+
+**User (leads):** Ate Lorna, 38, live-in helper. Standing in the laundry area with a wet hand, phone in the other, a budget Android with a 6.5-inch screen on prepaid data. She opened the app because she just finished the bathroom and wants it off her list.
+**User (second):** Marites, 41, works in an office in Makati. Checks at 12:40 on her lunch break. She wants to know, without messaging anyone, whether the house is on track.
+**Where & when:** Helper: on her feet, mid-task, kitchen or yard, sometimes in sun. Owner: seated, short gaps in the day.
+**Frequency:** Many times a day for the helper. Two or three glances a day for the owner.
+**Mood on arrival:** Helper: get in and out. Owner: mildly anxious, wants reassurance or the one thing that needs her.
+**Devices:** Budget Android first (about 88% of Philippine phones run Android); iPhone for some owners.
+**Accessibility notes:** One-handed use; bright light; large text settings; no meaning by colour alone; no icon-only controls.
+**Supported environment:** Android and iOS phones 320–430pt wide, portrait; system font scale up to 200%; touch, plus keyboard and screen reader on the web build; reduced-motion setting respected; slow mobile data.
+
+**Personas used:** Field workers leading (worse conditions set the floor), small-business owner flavouring the owner side.
+**The trap to avoid:** the "family organiser" look — soft pastel gradients, friendly mascot, gamified rings — and, for the owner, a dashboard she did not ask for.
+
+## Job
+
+**The one action that matters:** Send the photo that completes a chore.
+**Content shape:** Short lists of chores (title, time, person, state); one photo; one or two large numbers.
+**In-and-out or stay:** In and out.
+**Empty state:** Says what will appear here and who makes it appear.
+**Error state:** Says what happened, whether anything was saved, and what to do next.
+
+**Quality hypothesis:**
+- Observed user condition: the helper is mid-chore with one hand free on a small phone.
+- Design response: one 56pt primary action in the lower third of the screen; status always in words.
+- Expected outcome: a chore is completed with a photo in under a minute, without asking the owner how.
+- How it will be checked: timed walkthrough with a helper on an agreed phone. **Not yet run.**
+
+## Taste calibration
+
+**Mode:** light
+**First two seconds should feel:** calm and clear — "I know what today holds."
+**Density:** balanced
+**Motion:** subtle
+**Risk budget:** one big risk + discipline elsewhere
+
+**Restraint mode:** on, narrowly.
+**If on, why:** an existing client direction sets a hard boundary on palette, card shape and navigation; and helpers have low tolerance for unfamiliar interaction patterns mid-task.
+**Rigid rule being limited:** "three genuinely different directions". All three sit inside the client's palette; they differ in type logic, hierarchy and signature.
+**Deliberate decision that remains:** the calendar leaf, oversized numerals, no photographs behind text, no shadows.
+
+**Must NOT look like:**
+- A children's reward chart: mascots, stars, streaks, confetti.
+- A staff-monitoring tool: rankings, lateness scores, per-helper percentages.
+- The reference with the names changed.
+
+---
+
+## Research findings
+
+Full register in `docs/research-brief.md`.
+
+**Reference contract:** `docs/reference-register.md` created; originality gate pending until screens exist.
+
+**World:** bilin, listahan, resibo, palengke; the day is the unit; "good" means nobody needed reminding.
+**Artifacts:** the giveaway wall kalendaryo in the kitchen; the tear-off daily pad; the note on the refrigerator.
+**People:** owner's words: "daily household reminding". No helper has been interviewed yet.
+**Place:** Asia/Manila time, ₱ with two decimals, 0917 123 4567 phone format, Filipino strings run long.
+**Business:** one paying household; no marketing surface; private photos and child records.
+**Category conventions:** checklist of today, photo proof per chore, approval separate from done, bottom tabs.
+**Competitor ban list:** gamification visuals, mascots, stock family photos, helper leaderboards.
+
+---
+
+## Direction
+
+| # | Name | Anchor | Why it fits | Trade-off |
+|---|---|---|---|---|
+| 1 | Bilin sa Ref | The handwritten instruction note taped to the refrigerator, masking-tape labels on containers | It is literally what the app replaces | Hand-drawn type hurts legibility for amounts and times, and turns cute quickly |
+| 2 | **Kalendaryo** | The giveaway wall calendar in every Filipino kitchen: huge numerals, tiny caps labels, one leaf per day | The household already reads its day from this object; huge numerals suit a helper glancing mid-chore; its red sits naturally in the client's burgundy | Loud if overused; needs strict limits on how many big numbers a screen may have |
+| 3 | Resibo Pad | The carbon-copy receipt booklet: ruled lines, serial numbers, tabular figures | Strong for expenses and audit history | Cold for Kids and Pantry; drifts toward a ledger look that suits accountants, not helpers |
+
+**Chosen:** 2, Kalendaryo. Chosen under the standing instruction to proceed; open to change at the style tile.
+
+**ANCHOR:** the kitchen wall calendar.
+
+**Anchor conversion:**
+- Colours and where they came from: cream paper and burgundy from the client reference (the calendar's off-white and red, deepened); four pastel tints from the reference tiles, reused for status; warm overprint black for text.
+- Type logic taken from the anchor: condensed heavy numerals for the one number that matters, small caps for labels, a plain grotesque for sentences.
+- Structural logic taken from the anchor: one day at a time; the date leads; notes hang beneath.
+- Signature element: the calendar leaf — weekday strip with a perforated edge, huge date numeral, month beneath — beside the day's one big figure.
+- Anti-elements: photographs behind text, shadows, gradients, thin serifs, decorative icons in circles.
+
+## Structure
+
+**Primary task:** The helper finds today's chore, reads what is asked, sends a photo, and sees it accepted.
+
+**Information hierarchy (helper, My tasks):** 1. today's date and how many chores are left; 2. the list for today, open work first; 3. Upcoming and Completed behind filter chips; 4. profile and settings.
+
+**Information hierarchy (owner, Home):** 1. today's date and chores done out of due; 2. what needs her (reviews, problems); 3. module shortcuts; 4. recent activity.
+
+**Navigation:** Owner tabs: Home, Chores (Expenses, Pantry and Kids appear as each module is delivered). Helper tabs: My tasks (Pantry and Kids appear later). Helpers and household settings sit behind the owner's profile button. No tab is shown for a module that does not work yet.
+
+**Flows in this slice:**
+- Owner: welcome → mobile number → code → name household → Home → Helpers → show QR.
+- Helper: welcome → scan QR (or paste code) → name and mobile number → code → join → My tasks.
+- Returning user: welcome → mobile number → code → their own dashboard. The QR is never a login.
+- Chore: owner creates (title, bilin, helper, schedule, time, photo rule, review rule, reference photos) → helper opens → camera or gallery → preview → send → done or waiting for review → owner approves or asks for a redo.
+
+**Section justification (helper, My tasks):**
+
+| Section | User question it answers | Evidence or content it needs | What breaks if removed |
+|---|---|---|---|
+| Date leaf + count left | "Is this today's list, and how much is left?" | Household-local date; open chores due today | Helper cannot tell a stale list from today's |
+| Filter chips Today / Upcoming / Completed | "What about tomorrow? Did my photo go through?" | Own occurrences only | No way to check a sent chore |
+| Chore rows | "What do I do next, and by when?" | Title, due time, state in words | The product |
+| Limited-access note | "Why can't I see the rest?" | Fixed sentence | Helper assumes the app is broken |
+
+**Section justification (owner, Home):**
+
+| Section | User question it answers | Evidence or content it needs | What breaks if removed |
+|---|---|---|---|
+| Date leaf + done / due figure | "Is the house on track today?" | `home_summary` | The reason she opened the app |
+| Needs you (reviews, problems) | "Is anything waiting on me?" | Counts from the same query | Reviews go stale; helpers look late when they are not |
+| Module tiles | "Take me to chores." | Implemented modules only | Slower navigation; reference expectation |
+| Recent activity | "What happened since I last looked?" | Audit events she may see | She messages the helper to ask |
+
+**Wireframe (helper, My tasks, 360pt wide):**
+```
+┌──────────────────────────────────────┐
+│ MY TASKS                      (LD) ⚙ │  name initials → profile
+│ ┌──────┐  LEFT TODAY                 │
+│ │ FRI  │  3                          │  figure 44, burgundy
+│ │  13  │  of 5 chores                │
+│ │ NOV  │                             │
+│ └──────┘                             │
+│ [TODAY 3] [UPCOMING] [COMPLETED]     │  48pt chips
+│ ┌──────────────────────────────────┐ │
+│ │ ▣  Water the plants        TO DO │ │  row ≥ 72pt, whole row tappable
+│ │    Due 7:30 PM                   │ │
+│ ├──────────────────────────────────┤ │
+│ │ ▣  Clean the bathroom  WAITING   │ │
+│ │    Sent 8:12 AM         FOR REVIEW│ │
+│ └──────────────────────────────────┘ │
+│ You see only what is assigned to you.│
+├──────────────────────────────────────┤
+│              MY TASKS                │  tab bar
+└──────────────────────────────────────┘
+```
+
+**Wireframe (helper, one chore):**
+```
+┌──────────────────────────────────────┐
+│ ←  Water the plants                  │
+│ TO DO · Due today 7:30 PM            │
+│ What to do                           │
+│ Front garden only. Use the hose.     │
+│ Reference photos  [▣][▣]             │
+│ ┌──────────────────────────────────┐ │
+│ │        (photo preview)           │ │
+│ └──────────────────────────────────┘ │
+│ Note (optional) [..................] │
+│                                      │
+│ [   Take a photo   ]  ← primary 56pt │  lower third
+│ [ Choose from gallery ]              │
+│ Report a problem                     │
+└──────────────────────────────────────┘
+```
+
+**State table:**
+
+| State | What the user sees | What they can do |
+|---|---|---|
+| Loading | Row-shaped placeholders in the list area; header already drawn | Wait; nothing is tappable that is not ready |
+| Partial | The list, with a quiet "Could not refresh" line if a later fetch failed | Pull to refresh, or Try again |
+| Empty | Helper: "Wala pang naka-assign. Makikita mo rito ang mga gawain mo." Owner: "No chores yet" with **Add a chore** | Owner adds; helper waits |
+| Validation error | The field's own message under it, in words ("Enter a due time, like 7:30 AM"), focus moved to the first problem | Fix and resubmit; nothing typed is lost |
+| System error | Banner: what failed, that nothing was saved, **Try again** | Retry the same action; it cannot double-submit |
+| Permission denial | "This is no longer available to you. It may have been removed or reassigned." Camera refused: how to allow it, plus the gallery option | Go back; open settings |
+| Offline / slow | "No connection. Nothing was saved." Photo stays in the preview | Retry when online; the photo is not lost while the screen is open |
+| Upload progress | "Sending photo…" then "Checking photo…" on the button; button disabled | Wait |
+| Upload failure | "The photo did not upload, so the chore is not sent." Status unchanged | **Try again** reuses the same photo and the same command key |
+| Success | Standard chore: "Done" with the time. Review chore: "Waiting for review" — never a tick | Go back to the list |
+| Stale edit | "Someone changed this just now. Reload to see the latest." | Reload |
+| Destructive confirmation | Turning off a helper's access, skipping a chore: plain sentence of what happens, reason field where the rule needs one | Confirm or cancel |
+| Undo / recovery | Skipped chore → Restore (owner). Deactivated helper → Restore access (owner). Submissions are never deleted | Owner restores |
+| OTP expired / wrong | "That code is wrong or expired. Check it, or send a new code." | Re-enter or resend |
+| QR expired / used | "This QR code expired. Ask the owner for a new QR." The verified session is kept | Scan a fresh code without re-entering details |
+
+**Responsive changes:** Single column at every phone width. At 320pt the leaf and the figure stack vertically and chips scroll sideways. With large system text, rows grow taller and badges drop under the title rather than truncating. On the web build wider than 520px the app is centred in a phone-width column.
+
+**Acceptance conditions:**
+- A helper can complete a photo chore from the list in four taps after the photo is taken.
+- A failed upload never shows the chore as done and can be retried without choosing the photo again.
+- Needs-review work is never drawn or counted as done, on either dashboard.
+- Every state in the table above is reachable and worded.
+- All text passes 4.5:1; every target is at least 48pt.
+
+**Proof and asset inventory:**
+
+| Item | Source / owner | Real or placeholder | Why the design needs it | Failure fallback |
+|---|---|---|---|---|
+| Reference and completion photos | Taken by the household's own members | Real, private | The proof itself | Lettered tile; "Photo could not load. Try again." |
+| Profile pictures | Not in this slice | — | — | Initials on a tint |
+| Testimonials, logos, ratings, statistics | None exist | — | Not needed; none shown | — |
+| App icon and splash | Generated in-repo (`scripts/make-icons.py`): burgundy leaf, cream numeral | Real, original | Store and launcher identity | — |
+| Sample data | None is seeded into the app | — | Synthetic names appear only in tests and this brief | — |
+
+**Style tile:** rendered 13 November 2026 at `style-tile.html`. **Not yet reviewed by the project owner.** It could not be screenshotted in this session, so it is unverified visually. Review it before screens are built.
+
+## Tech
+
+**Stack:** Expo SDK 58, React Native 0.88.1, React 19.3, TypeScript 6, Expo Router. Supabase (Auth phone OTP, Postgres with RLS, private Storage, one Edge Function).
+**Styling:** React Native `StyleSheet` reading `src/theme`, which is generated from `docs/design-tokens.css`.
+**Component library:** none. Icons: Material Community Icons through `@expo/vector-icons` (parts-bin gate: MIT/Apache-2.0, bundled as a font, always paired with a text label, removable by swapping `src/ui/Icon.tsx`).
+**Runtime / package manager versions:** Node 22.14, npm 10.8; versions pinned in `package.json` and `package-lock.json`.
+**Build / type / lint / test / preview commands:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:db`, `npm run tokens`, `npm run web`, `npx expo export --platform web`.
+**Authoritative repository / branch:** `D:\0Production\KasambahAI`, `main`.
+**Writable and protected paths:** everything in the repository is writable; `docs/reference/` and `output/pdf/` are kept as supplied.
+**Fonts:** Encode Sans Condensed (600, 800) and Hanken Grotesk (400, 500, 700), bundled from `@expo-google-fonts`, SIL OFL.
+**Hard constraints:** fast on budget phones; online-only saving in Phase 1 with honest unsaved states; private media.
+
+---
+
+## Tokens
+
+`docs/design-tokens.css` is the canonical source. `npm run tokens` generates `src/theme/tokens.ts`; a test fails if they drift.
+
+**Colour**
+
+| Token | Hex | Role | Where it came from |
+|---|---|---|---|
+| paper | #F7F1E8 | Page | Client reference cream; unbleached calendar paper |
+| surface | #FFFDF9 | Cards, sheets | The brighter leaf on the pad |
+| ink | #2A1B1C | Text | Warm overprint black |
+| ink-muted | #6A5356 | Secondary text | Darkened from the reference's grey until it passed 4.5:1 |
+| burgundy | #7A1F2E | Actions, the big numerals | Client reference buttons; the calendar's red, deepened |
+| chores / expenses / pantry / kids | #F4DFE0 / #FAE7C6 / #DDEBD4 / #DAE6F4 | Module tiles; reused as status tints | Client reference tiles |
+
+**Type**
+
+| Role | Face | Weight | Size | Line height | Tracking |
+|---|---|---|---|---|---|
+| Display (numerals, titles) | Encode Sans Condensed | 800 | 72 / 44 / 28 | 1.0–1.15 | −0.01em |
+| Body | Hanken Grotesk | 400 / 500 / 700 | 20 / 16 / 14 | 1.25–1.5 | 0 |
+| Utility (caps labels) | Encode Sans Condensed | 600 | 12 | 1.2 | +0.06em |
+
+Why these two: of the condensed and grotesque faces tried, they are the ones that contain ₱ (measured, research R10). A font that cannot print the peso sign cannot be the numeral face of an expenses app.
+
+**Scale ratio:** extreme jump for figures; quiet steps for text.
+**Largest-to-smallest text ratio:** 6 : 1 (72 to 12).
+
+**Space:** 4pt base — 4, 8, 12, 16, 20, 24, 32, 48.
+**Radius:** 8, 14, 20, pill.
+**Border / rule weight:** 1pt hairline; 2pt for inputs, outlined buttons and focus.
+**Shadow:** none.
+
+**Signature element:** the calendar leaf beside one oversized figure. One per screen, at the top; never repeated down a list.
+
+### Plan attack (anti-generic check, before code)
+
+Swap test: the plan for a different household product — a tenant rent tracker — would keep cream cards and tabs but would lead with an amount and a due month, not a daily leaf and a count of chores; its numerals would be tabular money, its states would be paid/unpaid. Overlap is the client-fixed palette and navigation (under a third of the plan). The parts that are this project's own: the day-leaf header, "left today" as the one figure, state-in-words badges, the photo-first chore screen.
+
+Ban-list check: no hero image, no bento, no gradient, no glass, no shadowed cards, no icons in circles, no stat row, no fade-up motion. The cream-plus-serif cluster is avoided by using no serif at all. Removed before build: a progress ring on Home (a bar says the same with less ink), and module-tile icons larger than their labels.
+
+## Verification
+
+Filled after the build. See the table at the end of this file.
+
+| Area | Result | Evidence | Fix or waiver |
+|---|---|---|---|
+| Build and browser | not run | | |
+| Layout and content | not run | | |
+| Accessibility | not run | | |
+| States and behaviour | not run | | |
+| Design integrity | not run | | |
+| Truth and assets | not run | | |
+| Components and security | not run | | |
+| Performance and media | not run | | |
+| Visual regression | not applicable | No baseline exists yet; first screenshots are in `output/verification/` | |
+
+---
+
+## Log
+
+| Date | What I showed | What they said | What I changed | Just here / always? |
+|---|---|---|---|---|
+| 2026-11-13 | Nothing yet (request to build) | "Follow the reference's warm cream background, burgundy actions, pastel module tiles, rounded cards and mobile navigation." | Treated as fixed inputs, not free choices | Here |
+| 2026-11-13 | — | "Use synthetic names and assets. Do not copy the reference's portraits." | No reference imagery in the app; initials and lettered tiles | Here |
+| 2026-11-13 | — | "Do not stop with static screens or placeholder buttons." | Tabs appear only for working modules | Here (candidate preference: one more mention makes it a rule) |
+| 2026-11-13 | — | "Continue without repeatedly requesting approval for routine local work." | Decision gates recorded as assumptions instead of questions | Here (candidate preference) |
+
+## Retro
+
+To be run after the first review of the style tile and the running slice.

@@ -13,9 +13,17 @@ Updated 10 October 2026, Asia/Manila. Revision 2.
 - Prior two-page PDF retained as output/pdf/archive/KasambahAI-Client-Offer-v1.pdf; superseded.
 - Revised three-page PDF is complete at output/pdf/KasambahAI-Client-Offer.pdf. Editable Markdown is the generator's content source, so wording changes propagate into the PDF. No signature/form fields.
 
-## Implementation status
+## Implementation status (13 November 2026)
 
-No application source, migrations, cloud services, deployment or working screens. tools/build_client_offer.py is an artifact generator, not application implementation. Workspace D:\0Production\KasambahAI began empty; no Git repository has been initialized by these tasks.
+Platform selected and scaffolded: Expo SDK 58.0.25, React Native 0.88.1, React 19.3.0, TypeScript 6.0, expo-router 58.0.31, @supabase/supabase-js 2.119.0, Supabase CLI 3.1.0, vitest 5.1.0; exact versions in `package.json` and `package-lock.json`. Git initialised on `main`.
+
+Implemented: three migrations (`supabase/migrations/`) for identity, memberships, one-use hashed QR invitations, audit, notifications, idempotency, private media with server-side byte verification (`supabase/functions/finalize-attachment`), and chores (versions, occurrences, submissions, review, problems, skip/restore/reassign, schedule edits, archive, hourly generation via pg_cron). All writes are command functions; tables are read-only through RLS. Domain rules in `src/domain`, API layer in `src/lib`, shared components in `src/ui`, tokens in `docs/design-tokens.css`.
+
+Not implemented: every screen (`src/app/` is absent, the app does not run), expenses, pantry, kids, integrated Home, reminders/push, orphan-upload cleanup, ESLint config.
+
+Verified on 13 November 2026: `npm test` domain rules 42/42 passed, token contrast tests 21/22 passed before one test was corrected and not re-run; `npm run test:db` 47/47 passed against the local stack after a fresh `supabase db reset` (QR joining and races, household isolation, helper privacy, private media, chore lifecycle, removed member). Not verified: typecheck, lint, any build, any device, real SMS, push, the style tile's appearance.
+
+Previously: no application source, migrations, cloud services, deployment or working screens. tools/build_client_offer.py is an artifact generator, not application implementation. Workspace D:\0Production\KasambahAI began empty; no Git repository has been initialized by these tasks.
 
 ## Active scope and next work
 

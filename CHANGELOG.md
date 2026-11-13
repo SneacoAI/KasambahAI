@@ -25,3 +25,11 @@
 - Documented later petty cash, payroll, and AI boundaries.
 - Added shared coding-agent instructions and durable project/session memory.
 - Application implementation has not started; no services were provisioned or deployed.
+
+## 13 November 2026 — implementation started (slice 1A, partial)
+
+- Scaffolded Expo SDK 58 / React Native 0.88 / TypeScript app with pinned dependencies and lockfile; local Supabase stack.
+- Added database foundation: identity, QR invitations, private media, chores, with RLS and command functions.
+- Added domain rules and 47 database authorization/transaction tests (passing locally).
+- Added design brief, research, reference register, tokens and style tile (unreviewed).
+- No screens yet; the app does not run.
