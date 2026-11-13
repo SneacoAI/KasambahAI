@@ -120,7 +120,7 @@ export function ChoreRow({ occurrence, today, timezone, assignee, forOwner, onPr
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${occurrence.title}. ${STATUS_LABEL[occurrence.status]}${late ? ', late' : ''}. ${meta}`}
+      accessibilityLabel={`${occurrence.title}. ${occurrence.status === 'needs_review' && forOwner ? 'Needs review' : STATUS_LABEL[occurrence.status]}${late ? ', late' : ''}. ${meta}`}
       onPress={onPress}
       style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [parts.row, pressed && { backgroundColor: color.sunken }, focused && core.focus]}>
       <View style={[parts.tile, { backgroundColor: done ? color.successTint : color.chores }]}>
@@ -142,6 +142,58 @@ export function ChoreRow({ occurrence, today, timezone, assignee, forOwner, onPr
         </View>
       </View>
       <Icon name="chevron-right" tint={color.inkMuted} />
+    </Pressable>
+  );
+}
+
+/** A full-width row that goes somewhere: a count that needs attention, a settings entry. */
+export function LinkRow({ icon, title, detail, badge, onPress, tint = color.sunken, ink = color.ink }: { icon: IconName; title: string; detail?: string; badge?: { label: string; tone: BadgeTone }; onPress: () => void; tint?: string; ink?: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[title, detail, badge?.label].filter(Boolean).join('. ')}
+      onPress={onPress}
+      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [parts.row, pressed && { backgroundColor: color.sunken }, focused && core.focus]}>
+      <View style={[parts.tile, { backgroundColor: tint }]}>
+        <Icon name={icon} tint={ink} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="bodyStrong">{title}</Text>
+        {detail ? (
+          <Text variant="small" tone="muted">
+            {detail}
+          </Text>
+        ) : null}
+        {badge ? (
+          <View style={{ marginTop: space[1] }}>
+            <Badge label={badge.label} tone={badge.tone} />
+          </View>
+        ) : null}
+      </View>
+      <Icon name="chevron-right" tint={color.inkMuted} />
+    </Pressable>
+  );
+}
+
+/** A module shortcut in its own pastel: the label is the control, the icon only supports it. */
+export function ModuleTile({ label, icon, tint, ink, onPress, detail }: { label: string; icon: IconName; tint: string; ink: string; onPress: () => void; detail?: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={detail ? `${label}. ${detail}` : label}
+      onPress={onPress}
+      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [parts.module, { backgroundColor: tint }, pressed && { opacity: 0.8 }, focused && core.focus]}>
+      <Icon name={icon} tint={ink} />
+      <View>
+        <Text variant="utility" style={{ color: ink }}>
+          {label}
+        </Text>
+        {detail ? (
+          <Text variant="small" style={{ color: ink }}>
+            {detail}
+          </Text>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
@@ -265,6 +317,7 @@ const parts = StyleSheet.create({
     borderColor: color.line,
   },
   tile: { width: 52, height: 52, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  module: { flex: 1, minHeight: 104, borderRadius: radius.md, padding: space[3], justifyContent: 'space-between' },
   strip: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   photo: { borderRadius: radius.md, backgroundColor: color.sunken, overflow: 'hidden' },
   photoFull: { width: '100%', aspectRatio: 4 / 3 },

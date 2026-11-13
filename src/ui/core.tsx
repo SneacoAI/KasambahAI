@@ -186,6 +186,7 @@ export function Chip({ label, selected, onPress, role = 'button' }: { label: str
   return (
     <Pressable
       accessibilityRole={role}
+      accessibilityLabel={label}
       accessibilityState={role === 'checkbox' ? { checked: selected } : { selected }}
       onPress={onPress}
       style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [

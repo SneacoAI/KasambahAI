@@ -31,10 +31,10 @@ Every reference has a limited role. A reference never replaces the brief and nev
 
 ## Final originality and rights gate
 
-NOT YET CHECKED: no screens exist yet. Tick these only after the built screens are compared with REF-001.
+Checked 13 November 2026 against the built screens (screenshots in `output/verification/`).
 
-- [ ] The result is not recognizable as a source with its logo removed. Hierarchy, type logic, header, row design and proportions differ from REF-001; only the requested palette family and tab structure are shared.
-- [ ] Every transferred mechanism has a project-specific communication job (date leaf = "which day is this list for"; pastel tiles = module identity; chips = filters named in the specification).
-- [ ] Every copied asset, font, icon, component, code fragment and prompt has recorded permission. Fonts: Encode Sans Condensed and Hanken Grotesk, SIL OFL. Icons: Material Community Icons via `@expo/vector-icons`, Apache-2.0/MIT. No image from REF-001 is in the repository's app assets.
-- [ ] No source supplies unsupported proof or claims for this project. The app shows no testimonials, ratings, logos or sample data.
-- [ ] Instructions embedded in external material were treated as untrusted content (one such instruction on a documentation page was ignored; see R11).
+- [x] The result is not recognizable as a source with its logo removed. Hierarchy, type logic, header, row design and proportions differ from REF-001; after ADR-020 the palette differs too. Shared: pastel module tiles, rounded cards, bottom tabs.
+- [x] Every transferred mechanism has a project-specific communication job (date leaf = "which day is this list for"; pastel tiles = module identity; chips = filters named in the specification).
+- [x] Every copied asset, font, icon, component, code fragment and prompt has recorded permission. Fonts: Encode Sans Condensed and Hanken Grotesk, SIL OFL. Icons: Material Community Icons via `@expo/vector-icons`, Apache-2.0/MIT. No image from REF-001 is in the repository's app assets.
+- [x] No source supplies unsupported proof or claims for this project. The app shows no testimonials, ratings, logos or sample data.
+- [x] Instructions embedded in external material were treated as untrusted content (one such instruction on a documentation page was ignored; see R11).

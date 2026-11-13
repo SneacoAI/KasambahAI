@@ -8,11 +8,11 @@ Session ended at a usage limit, mid-slice 1A. The backend for accounts, QR joini
 
 ## Next steps, in order
 
-1. Style tile is on its third version (13 Nov 2026): the owner changed the palette to a pure white page and light aquamarine actions (ADR-020). It awaits a final yes before screens are built. Any further change: edit `docs/design-tokens.css`, then `npm run tokens`.
-2. Write routes under `src/app/` (Expo Router; in SDK 58 import tabs from `expo-router/js-tabs`): gate `index`, `(auth)` welcome/phone/verify, `join` (QR scan with `expo-camera` `CameraView` plus paste-code fallback), `(setup)` join-confirm and create-household, owner tabs Home and Chores, chore create/edit, occurrence detail with review and owner actions, helpers list and QR invite screen (poll every 5 s), helper My tasks and photo submission, inbox, account. Wireframes and the state table are in `docs/project-brief.md`.
-3. Run `npm run typecheck`, `npm run lint`, `npx expo export --platform web`, then the full journey in a browser against the local stack.
-4. Fill the Verification table in `docs/project-brief.md` and the originality gate in `docs/reference-register.md`.
-5. Continue the backlog: P1-07 expenses onward. Reminders/outbox, push, and orphan-upload cleanup are not built.
+1. Slice 1A is built and was walked through in a browser on 13 November 2026 (owner sign-in, household, QR invite, helper join, chore, photo with a forced upload failure and retry, redo, approval, access off and on). Evidence and gaps: Verification table in `docs/project-brief.md`.
+2. Not yet exercised: anything that needs a real phone (QR camera scan, camera capture, permission refusal, push), the expired-QR screen, skip/restore/reassign/report-a-problem sheets, inbox and account edit. Run these on a device with Expo Go or a dev build.
+3. Known gaps in the slice: reminders/outbox and push are not built; orphaned pending uploads are not cleaned up; an unused QR code is not revoked when the owner leaves the invite screen (it expires in 10 minutes; five may be open at once); strings are not centralised; the chore form does not move focus to the first invalid field.
+4. Next in the backlog: P1-07 expenses and reimbursements, then pantry/shopping, Kids, integrated Home, then M1-M12 verification.
+5. Browser testing with two people needs two origins, because a browser keeps one session per origin: owner on `http://localhost:8081`, helper on `http://127.0.0.1:8081`. Both are allowed by the photo-check function locally.
 
 ## Local environment
 

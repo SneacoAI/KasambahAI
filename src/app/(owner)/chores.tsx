@@ -1,0 +1,102 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
+
+import { relativeDay } from '@/domain/dates';
+import { matchesOwnerList, type OwnerListFilter, sortForList, useMembers, useOccurrences, useRefreshHousehold } from '@/features/chores/data';
+import { asApiError, type Occurrence } from '@/lib/api';
+import { useMember } from '@/lib/session';
+import { theme } from '@/theme';
+import { Banner, Button, ChipRow, EmptyState, ErrorState, LoadingRows, Screen, SectionLabel } from '@/ui/core';
+import { ChoreRow } from '@/ui/parts';
+
+const { space } = theme;
+const FILTERS: OwnerListFilter[] = ['today', 'upcoming', 'needs_review', 'completed'];
+const LABEL: Record<OwnerListFilter, string> = { today: 'Today', upcoming: 'Upcoming', needs_review: 'Needs review', completed: 'Completed' };
+
+const EMPTY: Record<OwnerListFilter, { title: string; body: string }> = {
+  today: { title: 'Nothing is due today', body: 'Add a chore and choose who does it and by when.' },
+  upcoming: { title: 'Nothing coming up', body: 'Repeating chores appear here up to two weeks ahead.' },
+  needs_review: { title: 'Nothing to review', body: 'Chores you marked for review wait here after a helper sends a photo.' },
+  completed: { title: 'No completed chores yet', body: 'Finished chores from the last 30 days are kept here with their photos.' },
+};
+
+export default function OwnerChores() {
+  const { today, timezone } = useMember();
+  const params = useLocalSearchParams<{ filter?: string }>();
+  // Home links here with a filter. A chip the owner taps wins until Home sends a different one.
+  const linked: OwnerListFilter = params.filter && (FILTERS as string[]).includes(params.filter) ? (params.filter as OwnerListFilter) : 'today';
+  const [picked, setPicked] = useState<{ from: OwnerListFilter; value: OwnerListFilter } | null>(null);
+  const filter = picked && picked.from === linked ? picked.value : linked;
+  const setFilter = (value: OwnerListFilter) => setPicked({ from: linked, value });
+
+  const occurrences = useOccurrences();
+  const members = useMembers();
+  const refresh = useRefreshHousehold();
+
+  const all = useMemo(() => occurrences.data ?? [], [occurrences.data]);
+  const count = (f: OwnerListFilter) => all.filter((o) => matchesOwnerList(o, f, today)).length;
+  const shown = useMemo(() => {
+    const list = all.filter((o) => matchesOwnerList(o, filter, today));
+    if (filter === 'completed') return sortForList(list, true).slice(0, 60);
+    if (filter === 'upcoming') return [...list].sort((a, b) => a.due_at.localeCompare(b.due_at));
+    return sortForList(list);
+  }, [all, filter, today]);
+
+  const open = (o: Occurrence) => router.push({ pathname: '/occurrence/[id]', params: { id: o.id } });
+  const row = (o: Occurrence) => (
+    <ChoreRow
+      key={o.id}
+      occurrence={o}
+      today={today}
+      timezone={timezone}
+      forOwner
+      assignee={members.byId.get(o.assignee_membership_id)?.display_name ?? null}
+      onPress={() => open(o)}
+    />
+  );
+
+  // Upcoming is grouped by day so tomorrow and next week do not read as one list.
+  const groups = useMemo(() => {
+    if (filter !== 'upcoming') return null;
+    const map = new Map<string, Occurrence[]>();
+    for (const o of shown) map.set(o.local_date, [...(map.get(o.local_date) ?? []), o]);
+    return [...map.entries()];
+  }, [filter, shown]);
+
+  return (
+    <Screen
+      title="Chores"
+      onRefresh={refresh}
+      edges={['top']}
+      footer={<Button label="Add a chore" icon="plus" onPress={() => router.push('/chore/new')} />}>
+      <ChipRow
+        label="Filter chores"
+        value={filter}
+        onChange={setFilter}
+        options={FILTERS.map((f) => ({ value: f, label: LABEL[f], count: f === 'today' || f === 'needs_review' ? count(f) : undefined }))}
+      />
+      {occurrences.isPending ? (
+        <LoadingRows rows={4} label="Loading chores" />
+      ) : occurrences.isError && all.length === 0 ? (
+        <ErrorState message={asApiError(occurrences.error).app.message} onRetry={() => void occurrences.refetch()} />
+      ) : (
+        <>
+          {occurrences.isError ? <Banner tone="waiting" message="Could not refresh. This list may be a little old." actionLabel="Try again" onAction={() => void occurrences.refetch()} /> : null}
+          {shown.length === 0 ? (
+            <EmptyState title={EMPTY[filter].title} body={EMPTY[filter].body} />
+          ) : groups ? (
+            groups.map(([date, list]) => (
+              <View key={date} style={{ gap: space[2] }}>
+                <SectionLabel>{relativeDay(date, today)}</SectionLabel>
+                {list.map(row)}
+              </View>
+            ))
+          ) : (
+            <View style={{ gap: space[2] }}>{shown.map(row)}</View>
+          )}
+        </>
+      )}
+    </Screen>
+  );
+}

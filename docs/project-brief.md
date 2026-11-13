@@ -5,9 +5,9 @@ Design brief for the mobile app. Product scope lives in `MVP.md`, `UX.md` and `R
 ## Workflow status
 
 **Current stage:** build (slice 1A: accounts, QR joining, chores, helper dashboard)
-**Stage state:** in progress. Tokens, theme, API layer and shared components exist; **no screens are built yet**.
+**Stage state:** slice 1A built and walked through in a browser against the local stack on 13 November 2026. Expenses, pantry, Kids and reminders are not built.
 **Last confirmed:** 13 November 2026. The owner of this project gave the direction in writing ("follow the reference's warm cream background, burgundy actions, pastel module tiles, rounded cards and mobile navigation") and asked for work to continue without approval stops.
-**Open decisions:** see "Assumptions made without asking" below. The style tile has been rendered but **not yet reacted to**; tokens are cheap to change.
+**Open decisions:** see "Assumptions made without asking" below. The style tile was reviewed and approved by the owner on 13 November 2026 after two palette changes (ADR-020).
 **Decision owner / approvers:** the project owner (John), on behalf of the client household.
 
 ### Assumptions made without asking
@@ -231,7 +231,7 @@ Full register in `docs/research-brief.md`.
 | App icon and splash | Generated in-repo (`scripts/make-icons.py`): aquamarine leaf, deep teal letter | Real, original | Store and launcher identity | — |
 | Sample data | None is seeded into the app | — | Synthetic names appear only in tests and this brief | — |
 
-**Style tile:** rendered 13 November 2026 at `style-tile.html`. **Not yet reviewed by the project owner.** Checked on 13 November at 1400px and 375px: both fonts load, no horizontal overflow, every button is at least 48px tall (screenshot in `output/verification/style-tile-desktop.png`). Awaiting the project owner's reaction before screens are built.
+**Style tile:** rendered 13 November 2026 at `style-tile.html`. Reviewed by the project owner the same day: palette changed twice (white page, then light aquamarine actions), then approved ("k lets do it"). Checked on 13 November at 1400px and 375px: both fonts load, no horizontal overflow, every button is at least 48px tall (screenshot in `output/verification/style-tile-desktop.png`). Screens were built on the approved tokens.
 
 ## Tech
 
@@ -295,14 +295,14 @@ Filled after the build. See the table at the end of this file.
 
 | Area | Result | Evidence | Fix or waiver |
 |---|---|---|---|
-| Build and browser | not run | | |
-| Layout and content | not run | | |
-| Accessibility | not run | | |
-| States and behaviour | not run | | |
-| Design integrity | not run | | |
-| Truth and assets | not run | | |
-| Components and security | not run | | |
-| Performance and media | not run | | |
+| Build and browser | pass | `npm run typecheck`, `npm run lint`, `npx expo export --platform web` all clean on 13 Nov 2026. App run in the in-app browser at 375x812 on two origins (owner and helper). Only console errors seen were the deliberate ones: 403 for a wrong code, 503 while the photo-check service was stopped | Not run on a real Android or iOS device, or in Expo Go |
+| Layout and content | pass at 375px | Screens checked by screenshot: welcome, join confirm, owner Home, QR invite, chore form, Chores list, chore detail (both roles), redo sheet, Helpers, turn-off sheet. No overflow seen | 320px, large system text and widths over 520px not checked. Helper has no tab bar yet: with one working module a one-tab bar was left out |
+| Accessibility | partial | Token contrast tests pass (66 tests). Controls expose role and name in the accessibility tree; chips were missing names and were fixed. Errors use the `alert` role | No screen-reader pass (TalkBack/VoiceOver), no keyboard-only pass. On a failed chore-form save the first problem is repeated beside the button, but focus is not moved to the field |
+| States and behaviour | pass for the states exercised | Seen working: loading rows, empty lists (owner, helper), field validation (phone, code, chore, redo reason), wrong code, invalid household code, upload failure with photo kept and chore unchanged (photo-check service stopped), retry success, waiting for review, redo requested, done, permission redirect for a helper opening owner screens, access turned off and restored, QR used | Not exercised in the browser: expired/cancelled QR screen, camera scanning and camera/gallery permission refusal (need a device), offline banner, stale-version conflict, skip/restore/reassign/report-a-problem sheets, inbox, account edit |
+| Design integrity | pass | One calendar leaf per dashboard; one oversized figure; status always a word; no shadows, gradients or hero image. Components read the generated tokens only | |
+| Truth and assets | pass | No testimonials, ratings, logos or seeded sample data. Local sign-in is labelled on screen as a test stack that sends no text. Test photos were generated shapes | |
+| Components and security | pass locally | 47 database authorization and transaction tests pass (13 Nov 2026, after a clean restart). In the browser a helper was redirected from `/helpers` and `/chore/new`; the server refuses those calls regardless. Photos are shown through short-lived signed links from the private bucket | No hosted project, so nothing is verified against production auth, storage or rate limits |
+| Performance and media | not measured | Web entry bundle is 1.1 MB uncompressed. Photos are re-encoded to at most 1600px JPEG before upload | No timing on a low-end Android phone or on mobile data |
 | Visual regression | not applicable | No baseline exists yet; first screenshots are in `output/verification/` | |
 
 ---
@@ -314,6 +314,7 @@ Filled after the build. See the table at the end of this file.
 | 2026-11-13 | Nothing yet (request to build) | "Follow the reference's warm cream background, burgundy actions, pastel module tiles, rounded cards and mobile navigation." | Treated as fixed inputs, not free choices | Here |
 | 2026-11-13 | Style tile v1 (cream, burgundy) | "i want it to be blue side and the background pure white" | Page and cards set to #FFFFFF, action colour to blue #1648B0, neutrals cooled; token renamed burgundy → primary | Here (first mention of white/blue; not yet a standing preference) |
 | 2026-11-13 | Style tile v2 (deep blue) | "light blue aquamarine ish is it possible but still visible" | Action fill set to #4CC9D6 with deep teal text; added primary-ink #0B6B7A for numerals, links and lines so they stay readable | Here |
+| 2026-11-13 | Style tile v3 (light aquamarine on white) | "k lets do it" | Approved; screens built on these tokens | Here (positive: accepted the paired light fill and deep text) |
 | 2026-11-13 | — | "Use synthetic names and assets. Do not copy the reference's portraits." | No reference imagery in the app; initials and lettered tiles | Here |
 | 2026-11-13 | — | "Do not stop with static screens or placeholder buttons." | Tabs appear only for working modules | Here (candidate preference: one more mention makes it a rule) |
 | 2026-11-13 | — | "Continue without repeatedly requesting approval for routine local work." | Decision gates recorded as assumptions instead of questions | Here (candidate preference) |
