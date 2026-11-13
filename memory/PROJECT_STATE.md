@@ -41,3 +41,5 @@ Phase 1 M1-M12 in [MVP](../docs/MVP.md). P1-01 platform/device/auth/QR spike and
 ## Unconfirmed arrangements
 
 Payment schedule, delivery date, support coverage, device/distribution choice and service costs. No new dates, fee increase or business identity was invented. Basic manual module scope is documented; advanced float/payroll/AI/offline/store release remain later.
+
+Palette changed on owner review, 13 November 2026 (ADR-020): pure white page, light aquamarine actions with deep teal text, `primary-ink` for thin marks. After the change: domain and token tests 66/66 passed, `npm run typecheck` and `npm run lint` passed. Database tests not re-run (no database change). No screens exist yet.

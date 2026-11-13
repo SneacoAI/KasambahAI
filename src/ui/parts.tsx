@@ -26,18 +26,18 @@ export function CalendarLeaf({ date }: { date: LocalDate }) {
       accessible
       accessibilityRole="text"
       accessibilityLabel={`${p.weekdayLong}, ${p.monthLong} ${p.day}`}
-      style={[leaf.frame, p.isSunday && { backgroundColor: color.burgundyTint }]}>
+      style={[leaf.frame, p.isSunday && { backgroundColor: color.primaryTint }]}>
       <View style={leaf.strip}>
         <View style={leaf.holes}>
           {[0, 1, 2, 3, 4].map((i) => (
             <View key={i} style={leaf.hole} />
           ))}
         </View>
-        <Text variant="utility" tone="onBurgundy" center>
+        <Text variant="utility" tone="onPrimary" center>
           {p.weekdayShort}
         </Text>
       </View>
-      <Text variant="leaf" tone="burgundy" center style={{ marginTop: space[1] }}>
+      <Text variant="leaf" tone="primary" center style={{ marginTop: space[1] }}>
         {p.day}
       </Text>
       <Text variant="utility" tone="muted" center style={{ marginBottom: space[2] }}>
@@ -56,7 +56,7 @@ export function DayHeader({ date, label, figure, caption }: { date: LocalDate; l
         <Text variant="utility" tone="muted">
           {label}
         </Text>
-        <Text variant="figure" tone="burgundy">
+        <Text variant="figure" tone="primary">
           {figure}
         </Text>
         {caption ? (
@@ -245,14 +245,14 @@ const leaf = StyleSheet.create({
     backgroundColor: color.surface,
     overflow: 'hidden',
   },
-  strip: { backgroundColor: color.burgundy, paddingBottom: space[1] },
+  strip: { backgroundColor: color.primary, paddingBottom: space[1] },
   holes: { flexDirection: 'row', justifyContent: 'space-evenly', paddingTop: 5, paddingBottom: 4 },
   hole: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.paper },
 });
 
 const parts = StyleSheet.create({
   bar: { height: 10, borderRadius: radius.pill, backgroundColor: color.sunken, overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: radius.pill, backgroundColor: color.burgundy },
+  barFill: { height: '100%', borderRadius: radius.pill, backgroundColor: color.primaryInk },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

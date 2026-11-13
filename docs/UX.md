@@ -1,6 +1,6 @@
 # UX specification from client reference
 
-Revision 2 follows [REFERENCE_ANALYSIS.md](REFERENCE_ANALYSIS.md). Cream background, burgundy primary actions, soft colored module tiles, rounded cards, calm typography and recognizable icons. Use original/licensed imagery, not screenshot portraits as client assets. Adapt layout for readability, not exact pixels.
+Revision 2 follows [REFERENCE_ANALYSIS.md](REFERENCE_ANALYSIS.md). White background and light aquamarine primary actions (ADR-020, replacing the reference's cream and burgundy), soft colored module tiles, rounded cards, calm typography and recognizable icons. Use original/licensed imagery, not screenshot portraits as client assets. Adapt layout for readability, not exact pixels.
 
 ## Owner navigation and screens
 

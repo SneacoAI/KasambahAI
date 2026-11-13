@@ -33,3 +33,4 @@
 - Added domain rules and 47 database authorization/transaction tests (passing locally).
 - Added design brief, research, reference register, tokens and style tile (unreviewed).
 - No screens yet; the app does not run.
+- Style tile reviewed by the owner: palette changed to a pure white page and light aquamarine actions (ADR-020). Token `burgundy` renamed `primary`; added `primary-ink` for text and thin marks. Icons regenerated. 66 domain/token tests, typecheck and lint pass.

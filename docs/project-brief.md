@@ -110,7 +110,7 @@ Full register in `docs/research-brief.md`.
 **ANCHOR:** the kitchen wall calendar.
 
 **Anchor conversion:**
-- Colours and where they came from: cream paper and burgundy from the client reference (the calendar's off-white and red, deepened); four pastel tints from the reference tiles, reused for status; warm overprint black for text.
+- Colours and where they came from: pure white page and light aquamarine actions by owner decision of 13 Nov 2026 (these replace the reference's cream and burgundy); a deep teal for anything thin; four pastel tints from the reference tiles, reused for status; blue-black for text.
 - Type logic taken from the anchor: condensed heavy numerals for the one number that matters, small caps for labels, a plain grotesque for sentences.
 - Structural logic taken from the anchor: one day at a time; the date leads; notes hang beneath.
 - Signature element: the calendar leaf — weekday strip with a perforated edge, huge date numeral, month beneath — beside the day's one big figure.
@@ -228,7 +228,7 @@ Full register in `docs/research-brief.md`.
 | Reference and completion photos | Taken by the household's own members | Real, private | The proof itself | Lettered tile; "Photo could not load. Try again." |
 | Profile pictures | Not in this slice | — | — | Initials on a tint |
 | Testimonials, logos, ratings, statistics | None exist | — | Not needed; none shown | — |
-| App icon and splash | Generated in-repo (`scripts/make-icons.py`): burgundy leaf, cream numeral | Real, original | Store and launcher identity | — |
+| App icon and splash | Generated in-repo (`scripts/make-icons.py`): aquamarine leaf, deep teal letter | Real, original | Store and launcher identity | — |
 | Sample data | None is seeded into the app | — | Synthetic names appear only in tests and this brief | — |
 
 **Style tile:** rendered 13 November 2026 at `style-tile.html`. **Not yet reviewed by the project owner.** Checked on 13 November at 1400px and 375px: both fonts load, no horizontal overflow, every button is at least 48px tall (screenshot in `output/verification/style-tile-desktop.png`). Awaiting the project owner's reaction before screens are built.
@@ -255,11 +255,12 @@ Full register in `docs/research-brief.md`.
 
 | Token | Hex | Role | Where it came from |
 |---|---|---|---|
-| paper | #F7F1E8 | Page | Client reference cream; unbleached calendar paper |
-| surface | #FFFDF9 | Cards, sheets | The brighter leaf on the pad |
-| ink | #2A1B1C | Text | Warm overprint black |
-| ink-muted | #6A5356 | Secondary text | Darkened from the reference's grey until it passed 4.5:1 |
-| burgundy | #7A1F2E | Actions, the big numerals | Client reference buttons; the calendar's red, deepened |
+| paper | #FFFFFF | Page | Owner decision 13 Nov 2026: pure white, replacing the reference cream |
+| surface | #FFFFFF | Cards, sheets | Also white; a hairline (#CFD8E5) sets cards apart |
+| ink | #101A2E | Text | Blue-black overprint ink |
+| ink-muted | #4E5A6E | Secondary text | Darkened until it passed 4.5:1 on white and on sunken |
+| primary | #4CC9D6 | Fills: primary buttons, selected chips, leaf strip | Owner decision 13 Nov 2026: light aquamarine-blue, replacing the reference burgundy. Text on it is deep teal #062F3A (7.2:1), never white |
+| primary-ink | #0B6B7A | Numerals, links, outlines, progress bar, selected tab | The same hue deepened so thin marks pass on white (6.2:1) |
 | chores / expenses / pantry / kids | #F4DFE0 / #FAE7C6 / #DDEBD4 / #DAE6F4 | Module tiles; reused as status tints | Client reference tiles |
 
 **Type**
@@ -311,6 +312,8 @@ Filled after the build. See the table at the end of this file.
 | Date | What I showed | What they said | What I changed | Just here / always? |
 |---|---|---|---|---|
 | 2026-11-13 | Nothing yet (request to build) | "Follow the reference's warm cream background, burgundy actions, pastel module tiles, rounded cards and mobile navigation." | Treated as fixed inputs, not free choices | Here |
+| 2026-11-13 | Style tile v1 (cream, burgundy) | "i want it to be blue side and the background pure white" | Page and cards set to #FFFFFF, action colour to blue #1648B0, neutrals cooled; token renamed burgundy → primary | Here (first mention of white/blue; not yet a standing preference) |
+| 2026-11-13 | Style tile v2 (deep blue) | "light blue aquamarine ish is it possible but still visible" | Action fill set to #4CC9D6 with deep teal text; added primary-ink #0B6B7A for numerals, links and lines so they stay readable | Here |
 | 2026-11-13 | — | "Use synthetic names and assets. Do not copy the reference's portraits." | No reference imagery in the app; initials and lettered tiles | Here |
 | 2026-11-13 | — | "Do not stop with static screens or placeholder buttons." | Tabs appear only for working modules | Here (candidate preference: one more mention makes it a rule) |
 | 2026-11-13 | — | "Continue without repeatedly requesting approval for routine local work." | Decision gates recorded as assumptions instead of questions | Here (candidate preference) |

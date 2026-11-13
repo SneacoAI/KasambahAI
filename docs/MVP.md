@@ -15,7 +15,7 @@ Revision 2 covers the complete basic household reference. Internal milestones ar
 | M9 | Kids | Profiles/photo/grade; Schedule, School, Meals, Medicine, Notes; timed/recurring events, completion and quick notes |
 | M10 | Permissions | Helpers see own claims and explicitly permitted pantry/child records; no household totals, other helper accounts or unshared sensitive information |
 | M11 | Reliability/reminders | Relevant reminders/daily summary, transactional retries, verified uploads, reconnect refresh and consistent counters |
-| M12 | Design/handover | Reference-inspired cream/burgundy mobile UI, agreed-device checks, setup and walkthrough |
+| M12 | Design/handover | Reference-inspired mobile UI (white/aquamarine palette per ADR-020, replacing cream/burgundy), agreed-device checks, setup and walkthrough |
 
 ## Internal milestones
 

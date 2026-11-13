@@ -28,7 +28,7 @@ Reduce manual reminding and bring work, submitted purchases, supplies and childr
 | CR-09 | Searchable pantry, quantities, stock badges and shopping | V19-V22 |
 | CR-10 | Child profiles, five tabs, timeline and notes | V23-V26 |
 | CR-11 | Helper profile and restricted module actions | V27-V32 |
-| CR-12 | Cream/burgundy mobile design direction | V33 |
+| CR-12 | Mobile design direction (white/aquamarine per ADR-020; originally cream/burgundy) | V33 |
 
 [REFERENCE_ANALYSIS.md](REFERENCE_ANALYSIS.md) distinguishes observations from proposed defaults.
 

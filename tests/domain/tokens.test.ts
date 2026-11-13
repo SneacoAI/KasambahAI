@@ -34,10 +34,11 @@ describe('design tokens', () => {
     ['muted ink on paper', tokens.colorInkMuted, tokens.colorPaper],
     ['muted ink on surface', tokens.colorInkMuted, tokens.colorSurface],
     ['muted ink on sunken', tokens.colorInkMuted, tokens.colorSunken],
-    ['burgundy text on paper', tokens.colorBurgundy, tokens.colorPaper],
-    ['burgundy text on its tint', tokens.colorBurgundy, tokens.colorBurgundyTint],
-    ['text on burgundy button', tokens.colorOnBurgundy, tokens.colorBurgundy],
-    ['text on pressed burgundy', tokens.colorOnBurgundy, tokens.colorBurgundyPressed],
+    ['primary ink on paper', tokens.colorPrimaryInk, tokens.colorPaper],
+    ['primary ink on sunken', tokens.colorPrimaryInk, tokens.colorSunken],
+    ['primary ink on its tint', tokens.colorPrimaryInk, tokens.colorPrimaryTint],
+    ['text on primary button', tokens.colorOnPrimary, tokens.colorPrimary],
+    ['text on pressed primary', tokens.colorOnPrimary, tokens.colorPrimaryPressed],
     ['chores tile', tokens.colorChoresInk, tokens.colorChores],
     ['expenses tile', tokens.colorExpensesInk, tokens.colorExpenses],
     ['pantry tile', tokens.colorPantryInk, tokens.colorPantry],
@@ -52,11 +53,17 @@ describe('design tokens', () => {
   });
 
   // The focus ring is drawn outside the control with a gap, so it is always seen against
-  // the page or a card, never directly against a burgundy fill.
+  // the page or a card, never directly against a primary fill.
   it('focus ring and control outlines pass 3:1 against the page', () => {
     expect(contrast(tokens.colorFocus, tokens.colorPaper)).toBeGreaterThanOrEqual(3);
     expect(contrast(tokens.colorFocus, tokens.colorSurface)).toBeGreaterThanOrEqual(3);
     expect(contrast(tokens.colorInkMuted, tokens.colorSurface)).toBeGreaterThanOrEqual(3);
+  });
+
+  // Non-text marks (progress bar, outlines, selected-tab line) need 3:1 against the page.
+  it('thin primary marks use the deep ink, which passes 3:1 on white and on the track', () => {
+    expect(contrast(tokens.colorPrimaryInk, tokens.colorPaper)).toBeGreaterThanOrEqual(3);
+    expect(contrast(tokens.colorPrimaryInk, tokens.colorSunken)).toBeGreaterThanOrEqual(3);
   });
 
   it('keeps touch targets and reading text at or above the floor', () => {

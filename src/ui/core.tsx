@@ -24,12 +24,12 @@ const { space, radius, border, tap, type } = theme;
 
 // --- Text ---------------------------------------------------------------------
 
-type Tone = 'ink' | 'muted' | 'burgundy' | 'onBurgundy' | 'danger' | 'success' | 'waiting' | 'info';
+type Tone = 'ink' | 'muted' | 'primary' | 'onPrimary' | 'danger' | 'success' | 'waiting' | 'info';
 const toneColor: Record<Tone, string> = {
   ink: color.ink,
   muted: color.inkMuted,
-  burgundy: color.burgundy,
-  onBurgundy: color.onBurgundy,
+  primary: color.primaryInk,
+  onPrimary: color.onPrimary,
   danger: color.danger,
   success: color.success,
   waiting: color.waiting,
@@ -92,9 +92,9 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, bu
     blocked && !busy
       ? color.inkMuted
       : variant === 'primary'
-        ? color.onBurgundy
+        ? color.onPrimary
         : variant === 'secondary'
-          ? color.burgundy
+          ? color.primaryInk
           : variant === 'danger'
             ? color.danger
             : color.ink;
@@ -110,8 +110,8 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, bu
       style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [
         styles.button,
         compact && styles.buttonCompact,
-        variant === 'primary' && { backgroundColor: pressed ? color.burgundyPressed : color.burgundy },
-        variant === 'secondary' && { backgroundColor: pressed ? color.burgundyTint : color.surface, borderColor: color.burgundy },
+        variant === 'primary' && { backgroundColor: pressed ? color.primaryPressed : color.primary },
+        variant === 'secondary' && { backgroundColor: pressed ? color.primaryTint : color.surface, borderColor: color.primaryInk },
         variant === 'quiet' && { backgroundColor: pressed ? color.line : color.sunken },
         variant === 'danger' && { backgroundColor: pressed ? color.dangerTint : color.surface, borderColor: color.danger },
         blocked && !busy && styles.buttonDisabled,
@@ -126,7 +126,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, bu
 }
 
 /** A text-weight action, still a full 48pt target. */
-export function LinkButton({ label, onPress, icon, tone = 'burgundy' }: { label: string; onPress: () => void; icon?: IconName; tone?: Tone }) {
+export function LinkButton({ label, onPress, icon, tone = 'primary' }: { label: string; onPress: () => void; icon?: IconName; tone?: Tone }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -152,7 +152,7 @@ export function IconButton({ icon, label, onPress, badge }: { icon: IconName; la
       <Icon name={icon} />
       {badge ? (
         <View style={styles.badgeDot}>
-          <Text variant="utility" tone="onBurgundy">
+          <Text variant="utility" tone="onPrimary">
             {badge > 9 ? '9+' : badge}
           </Text>
         </View>
@@ -190,11 +190,11 @@ export function Chip({ label, selected, onPress, role = 'button' }: { label: str
       onPress={onPress}
       style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [
         styles.chip,
-        selected && { backgroundColor: color.burgundy },
+        selected && { backgroundColor: color.primary },
         pressed && { opacity: 0.8 },
         focused && styles.focus,
       ]}>
-      <Text variant="utility" tone={selected ? 'onBurgundy' : 'ink'}>
+      <Text variant="utility" tone={selected ? 'onPrimary' : 'ink'}>
         {label}
       </Text>
     </Pressable>
@@ -292,7 +292,7 @@ export function Screen({ title, back, right, footer, children, onRefresh, scroll
       style={{ flex: 1 }}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
-      refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.burgundy} /> : undefined}>
+      refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.primaryInk} /> : undefined}>
       {children}
     </ScrollView>
   ) : (
@@ -440,7 +440,7 @@ export const styles = StyleSheet.create({
     height: 20,
     paddingHorizontal: 4,
     borderRadius: radius.pill,
-    backgroundColor: color.burgundy,
+    backgroundColor: color.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

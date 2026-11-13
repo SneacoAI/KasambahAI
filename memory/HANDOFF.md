@@ -8,7 +8,7 @@ Session ended at a usage limit, mid-slice 1A. The backend for accounts, QR joini
 
 ## Next steps, in order
 
-1. Open `style-tile.html` in a browser and react to it; adjust `docs/design-tokens.css`, then `npm run tokens`.
+1. Style tile is on its third version (13 Nov 2026): the owner changed the palette to a pure white page and light aquamarine actions (ADR-020). It awaits a final yes before screens are built. Any further change: edit `docs/design-tokens.css`, then `npm run tokens`.
 2. Write routes under `src/app/` (Expo Router; in SDK 58 import tabs from `expo-router/js-tabs`): gate `index`, `(auth)` welcome/phone/verify, `join` (QR scan with `expo-camera` `CameraView` plus paste-code fallback), `(setup)` join-confirm and create-household, owner tabs Home and Chores, chore create/edit, occurrence detail with review and owner actions, helpers list and QR invite screen (poll every 5 s), helper My tasks and photo submission, inbox, account. Wireframes and the state table are in `docs/project-brief.md`.
 3. Run `npm run typecheck`, `npm run lint`, `npx expo export --platform web`, then the full journey in a browser against the local stack.
 4. Fill the Verification table in `docs/project-brief.md` and the originality gate in `docs/reference-register.md`.

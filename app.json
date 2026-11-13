@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "kasambahai",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#F7F1E8",
+    "backgroundColor": "#FFFFFF",
     "ios": {
       "bundleIdentifier": "app.kasambahai.mobile",
       "supportsTablet": false
@@ -15,7 +15,7 @@
     "android": {
       "package": "app.kasambahai.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#7A1F2E",
+        "backgroundColor": "#4CC9D6",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false
@@ -31,7 +31,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F7F1E8",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120
         }

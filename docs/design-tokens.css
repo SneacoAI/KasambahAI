@@ -7,26 +7,32 @@
 
 :root {
   /* --- Colour: ground and ink ------------------------------------------- */
-  /* Client reference: warm cream page. Anchor: unbleached calendar paper. */
-  --color-paper: #F7F1E8;
-  /* Cards and sheets: the brighter leaf sitting on the pad. */
-  --color-surface: #FFFDF9;
-  /* Resting inputs, unselected chips, photo placeholders. */
-  --color-sunken: #EFE6D9;
+  /* Owner decision, 13 Nov 2026: pure white page (replaces the reference's warm cream). */
+  --color-paper: #FFFFFF;
+  /* Cards and sheets: also white, set apart by a hairline rather than by tone. */
+  --color-surface: #FFFFFF;
+  /* Resting inputs, unselected chips, photo placeholders: a cool step down from white. */
+  --color-sunken: #EEF2F8;
   /* Hairlines between rows and around cards. */
-  --color-line: #E0D2C0;
-  /* Body text: warm near-black, the calendar's overprint black. */
-  --color-ink: #2A1B1C;
-  /* Secondary text. Must stay 4.5:1 on paper and surface. */
-  --color-ink-muted: #6A5356;
+  --color-line: #CFD8E5;
+  /* Body text: blue-black, the calendar's overprint ink. */
+  --color-ink: #101A2E;
+  /* Secondary text. Must stay 4.5:1 on paper, surface and sunken. */
+  --color-ink-muted: #4E5A6E;
 
   /* --- Colour: the one accent ------------------------------------------- */
-  /* Client reference: burgundy actions. Anchor: the calendar's red numerals, deepened. */
-  --color-burgundy: #7A1F2E;
-  --color-burgundy-pressed: #5C1421;
-  --color-burgundy-tint: #F4DFE0;
-  /* Text and icons on burgundy. */
-  --color-on-burgundy: #FFF8F2;
+  /* Owner decision, 13 Nov 2026: light aquamarine-blue actions (replaces the reference's
+     burgundy). A light colour cannot carry white text or stand as thin text on white, so
+     it comes as a pair: the light fill for large areas, a deep version for text and lines. */
+  /* Fills: primary buttons, selected chips, the calendar leaf strip. */
+  --color-primary: #4CC9D6;
+  --color-primary-pressed: #36B4C4;
+  --color-primary-tint: #DDF5F7;
+  /* Text and icons on the fill: deep teal, never white (white fails on a light fill). */
+  --color-on-primary: #062F3A;
+  /* The same hue, deepened, for anything thin on white: numerals, links, outlines,
+     the progress bar, the selected tab. */
+  --color-primary-ink: #0B6B7A;
 
   /* --- Colour: module tiles (client reference: pastel tiles) ------------- */
   --color-chores: #F4DFE0;
@@ -48,10 +54,11 @@
   --color-info: #1F4A80;
   --color-info-tint: #DAE6F4;
 
-  /* Keyboard and switch-control focus: blue, so it is never lost against burgundy. */
-  --color-focus: #1F4A80;
+  /* Keyboard and switch-control focus: ink, drawn outside the control with a gap, so it
+     is never lost against a blue button. */
+  --color-focus: #101A2E;
   /* Dimmed backdrop behind sheets. */
-  --color-scrim: rgba(42, 27, 28, 0.45);
+  --color-scrim: rgba(16, 26, 46, 0.45);
 
   /* --- Type ---------------------------------------------------------------- */
   /* Display and utility: condensed signage numerals, as on a kitchen wall calendar.
@@ -92,7 +99,7 @@
   --radius-pill: 999px;
   --border-hairline: 1px;
   --border-strong: 2px;
-  /* No shadows anywhere: surfaces are separated by tone and a hairline, like paper on paper. */
+  /* No shadows anywhere: surfaces are separated by a hairline, like paper on paper. */
 
   /* --- Touch and motion ------------------------------------------------------ */
   /* Helpers use this mid-chore, often one-handed. 48 is the floor, 56 for primary actions. */

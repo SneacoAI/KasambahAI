@@ -67,7 +67,7 @@ export function ToggleRow({ label, description, value, onChange }: { label: stri
       <Switch
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: color.burgundy, false: color.line }}
+        trackColor={{ true: color.primaryInk, false: color.line }}
         thumbColor={color.surface}
         // The row already announces the switch; do not announce it twice.
         accessibilityElementsHidden
