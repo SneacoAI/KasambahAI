@@ -4,7 +4,7 @@ Design brief for the mobile app. Product scope lives in `MVP.md`, `UX.md` and `R
 
 ## Workflow status
 
-**Current stage:** build (slice 1A: accounts, QR joining, chores, helper dashboard)
+**Current stage:** direction (reopened 13 November 2026 after the owner rejected the built look; function of slice 1A is unchanged)
 **Stage state:** slice 1A built and walked through in a browser against the local stack on 13 November 2026. Expenses, pantry, Kids and reminders are not built.
 **Last confirmed:** 13 November 2026. The owner of this project gave the direction in writing ("follow the reference's warm cream background, burgundy actions, pastel module tiles, rounded cards and mobile navigation") and asked for work to continue without approval stops.
 **Open decisions:** see "Assumptions made without asking" below. The style tile was reviewed and approved by the owner on 13 November 2026 after two palette changes (ADR-020).
@@ -314,6 +314,7 @@ Filled after the build. See the table at the end of this file.
 | 2026-11-13 | Nothing yet (request to build) | "Follow the reference's warm cream background, burgundy actions, pastel module tiles, rounded cards and mobile navigation." | Treated as fixed inputs, not free choices | Here |
 | 2026-11-13 | Style tile v1 (cream, burgundy) | "i want it to be blue side and the background pure white" | Page and cards set to #FFFFFF, action colour to blue #1648B0, neutrals cooled; token renamed burgundy → primary | Here (first mention of white/blue; not yet a standing preference) |
 | 2026-11-13 | Style tile v2 (deep blue) | "light blue aquamarine ish is it possible but still visible" | Action fill set to #4CC9D6 with deep teal text; added primary-ink #0B6B7A for numerals, links and lines so they stay readable | Here |
+| 2026-11-13 | Built slice 1A screens (Home, chores, helper tasks) | "it lacks emotion, very straight forward, not engaging by design, not up to date application." | Direction reopened. The build was the Kalendaryo idea at half strength: white cards, hairlines, initials, no imagery, no motion, no greeting. Three new directions sketched in `direction-board.html` (Tahanan, Karatula, Agos) for the owner to pick | Here (first statement that plain and utilitarian is not wanted; candidate preference: warmth and visible personality) |
 | 2026-11-13 | Style tile v3 (light aquamarine on white) | "k lets do it" | Approved; screens built on these tokens | Here (positive: accepted the paired light fill and deep text) |
 | 2026-11-13 | — | "Use synthetic names and assets. Do not copy the reference's portraits." | No reference imagery in the app; initials and lettered tiles | Here |
 | 2026-11-13 | — | "Do not stop with static screens or placeholder buttons." | Tabs appear only for working modules | Here (candidate preference: one more mention makes it a rule) |
