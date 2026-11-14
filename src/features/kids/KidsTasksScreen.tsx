@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { View } from 'react-native';
 
-import { formatTime, relativeDay } from '@/domain/dates';
+import { addDays, formatTime, relativeDay } from '@/domain/dates';
 import { useRefreshHousehold } from '@/features/chores/data';
 import { asApiError, listSharedChildRecords } from '@/lib/api';
 import { useMember } from '@/lib/session';
@@ -20,7 +20,8 @@ export function KidsTasksScreen() {
   const timeline = useKidsTimeline();
   const shared = useQuery({ queryKey: ['kids', 'shared', workspaceId], queryFn: () => listSharedChildRecords(workspaceId), refetchInterval: 60_000 });
 
-  const mine = (timeline.data ?? []).filter((o) => o.assignee_membership_id === membershipId && (o.local_date >= today || o.status === 'scheduled'));
+  // Today and the next three days, plus anything still open from yesterday.
+  const mine = (timeline.data ?? []).filter((o) => o.assignee_membership_id === membershipId && o.local_date <= addDays(today, 3) && (o.local_date >= today || o.status === 'scheduled'));
   const days = [...new Set(mine.map((o) => o.local_date))];
 
   return (

@@ -26,7 +26,7 @@ export default function OwnerHome() {
   const members = useMembers();
   const occurrences = useOccurrences();
   const summary = useQuery({ queryKey: ['home', workspaceId], queryFn: () => fetchHomeSummary(workspaceId), refetchInterval: 20_000 });
-  const activity = useQuery({ queryKey: ['activity', workspaceId], queryFn: () => listActivity(workspaceId, 8), refetchInterval: 30_000 });
+  const activity = useQuery({ queryKey: ['activity', workspaceId], queryFn: () => listActivity(workspaceId, 30), refetchInterval: 30_000 });
   const overview = useQuery({ queryKey: ['home', workspaceId, 'modules'], queryFn: () => fetchHouseholdOverview(workspaceId), refetchInterval: 30_000 });
   const m = overview.data;
 

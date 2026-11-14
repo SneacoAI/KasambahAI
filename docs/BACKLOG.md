@@ -1,6 +1,6 @@
 # Implementation backlog
 
-All packages are **not started**. Revision 2 includes all reference modules in Phase 1. Relative sizes are not delivery dates.
+Status on 14 November 2026: P1-02 through P1-13 are built and tested on the local stack only; P1-01 (real-device and delivery spike) and P1-14 (device QA, pilot, handover) are not done. Details and gaps: `memory/PROJECT_STATE.md`. Revision 2 includes all reference modules in Phase 1. Relative sizes are not delivery dates.
 
 | ID | Package | Dependencies | Size | Completion evidence |
 | --- | --- | --- | --- | --- |

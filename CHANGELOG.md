@@ -37,3 +37,10 @@
 - Built the slice 1A screens (accounts, QR joining, chores, helper dashboard, Helpers, inbox, account) on Expo Router. The app now runs.
 - Walked one owner-and-helper journey in a browser on the local stack, including a forced photo-upload failure and retry, a redo and an approval. Fixed four issues found: unnamed filter chips, a stale field error on the chore form, redundant upload-failure wording, and the owner's row label for review.
 - Owner rejected the first look as flat and dated and chose direction "Agos" from three sketches (ADR-021). Rebuilt tokens, shared components, dashboards, welcome screen and style tile; Helpers became an owner tab; Home now calls out open work from earlier days.
+
+## 14 November 2026 — remaining Phase 1 modules
+
+- Owner approved the Agos look and deferred further design changes.
+- Added Expenses and reimbursements, Pantry and shopping, Kids, the integrated Home tiles, inbox links for every notification kind, and in-app reminders. Helpers now have four tabs (Tasks, Claims, Pantry, Kids); the owner has five.
+- Added 41 database tests (88 total) and money, quantity and greeting domain tests (78 total). Database test files now run one at a time.
+- Added `npm run demo:seed` to fill the local stack with a made-up household through the app's own commands.

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { formatTime, parseTimeInput, relativeDay } from '@/domain/dates';
+import { addDays, formatTime, parseTimeInput, relativeDay } from '@/domain/dates';
 import { shortName } from '@/domain/greeting';
 import { useMembers, useRefreshHousehold } from '@/features/chores/data';
 import { archiveChild, archiveChildRecord, asApiError, type Child, type ChildRecord, type ChildTab, listChildRecords, listChildren, saveChild, saveChildRecord } from '@/lib/api';
@@ -118,7 +118,8 @@ export function KidsScreen() {
     void run('Saving…', () => saveChildRecord(child.id, { tab: editing.tab, title: clean, body: body.trim(), time: parsed, sharedWith: shared }, editing.existing ?? undefined));
   };
 
-  const mine = (timeline.data ?? []).filter((o) => o.child_id === child?.id && o.local_date >= today);
+  // Today and the next three days: enough to plan by, short enough to read.
+  const mine = (timeline.data ?? []).filter((o) => o.child_id === child?.id && o.local_date >= today && o.local_date <= addDays(today, 3));
   const days = [...new Set(mine.map((o) => o.local_date))];
   const tabRecords = (records.data ?? []).filter((r) => r.tab === tab);
 
@@ -165,10 +166,11 @@ export function KidsScreen() {
 
           {tab === 'schedule' ? (
             <>
+              <Button label="Plan something" variant="secondary" icon="calendar-plus" onPress={() => router.push({ pathname: '/kids-plan/new', params: { child: child.id } })} />
               {timeline.isPending ? (
                 <LoadingRows rows={3} label="Loading the schedule" />
               ) : mine.length === 0 ? (
-                <EmptyState icon="calendar-blank-outline" title="Nothing planned this week" body="Add pick-ups, meals, activities or reminders. Assign one to a helper and it appears in their Kids tab." />
+                <EmptyState icon="calendar-blank-outline" title="Nothing planned for the next few days" body="Add pick-ups, meals, activities or reminders. Assign one to a helper and it appears in their Kids tab." />
               ) : (
                 days.map((d) => (
                   <View key={d} style={{ gap: space[2] }}>
@@ -181,7 +183,6 @@ export function KidsScreen() {
                   </View>
                 ))
               )}
-              <Button label="Plan something" variant="secondary" icon="calendar-plus" onPress={() => router.push({ pathname: '/kids-plan/new', params: { child: child.id } })} />
             </>
           ) : (
             <>

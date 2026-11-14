@@ -47,3 +47,14 @@ Palette changed on owner review, 13 November 2026 (ADR-020): pure white page, li
 Slice 1A screens built, 13 November 2026: welcome, phone and code sign-in, QR/code join, join confirmation, household setup, access-off screen, owner Home and Chores tabs, add/change chore, chore detail with photo sending, review and owner actions, Helpers, QR invite, inbox, account, helper My tasks. Verified the same day: typecheck, lint, web export, 66 domain/token tests, 47 database tests, and one full two-person journey in a browser on the local stack. Not verified: real devices, camera, real SMS, hosted backend, push. Expenses, pantry/shopping, Kids and reminders are not started.
 
 Visual direction changed to "Agos" on owner review, 13–14 November 2026 (ADR-021): greeting, day ring, day timeline, floating menu, Bricolage Grotesque. Function unchanged. After the change: typecheck, lint and 66 domain/token tests pass; dashboards checked in a browser at 375px; database tests not re-run (no database change).
+
+Remaining Phase 1 modules built, 14 November 2026 (design approved by the owner the same day, further design changes deferred):
+
+- **Expenses and reimbursements** (P1-07, P1-08): claims with private receipt photos, immutable revisions, owner review (approve, send back, decline), one full settlement, void with reversal, owner-only month totals, same-days comparison and weekly chart. Money is integer centavos end to end.
+- **Pantry and shopping** (P1-09, P1-10): items with exact three-decimal quantities and fixed units, derived stock state, per-item and per-category sharing (view or update), adjustment history, shopping list with atomic one-time restock.
+- **Kids** (P1-11, P1-12): child profiles, School/Meals/Medicine/Notes records with explicit per-helper sharing and version history, planned activities with daily occurrences, completion, medicine reminders that can only be acknowledged, owner-only reopen.
+- **Home, inbox, reminders** (P1-13): Home module tiles from one overview command, inbox opens every notification kind, in-app due-soon and overdue reminders with generic text.
+
+Verified locally the same day: typecheck, lint, web export, 78 domain tests, 88 database tests, owner and helper screens checked by content in a browser with a seeded demo household (`npm run db:reset` then `npm run demo:seed`).
+
+Not built, by decision or for lack of access: push delivery (in-app inbox only), real SMS, hosted backend, pantry item photos and child portraits, saved expense drafts (the form holds a draft only while open), partial payments, helpers creating pantry items, monthly recurrence for Kids activities, linking a purchase to an expense, language toggle. Not verified: any real device, camera and gallery pickers on a phone, TalkBack/VoiceOver, the M1-M12 acceptance run and pilot.
