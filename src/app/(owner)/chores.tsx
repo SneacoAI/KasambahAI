@@ -39,12 +39,13 @@ export default function OwnerChores() {
   const shown = useMemo(() => {
     const list = all.filter((o) => matchesOwnerList(o, filter, today));
     if (filter === 'completed') return sortForList(list, true).slice(0, 60);
-    if (filter === 'upcoming') return [...list].sort((a, b) => a.due_at.localeCompare(b.due_at));
-    return sortForList(list);
+    if (filter === 'needs_review') return sortForList(list);
+    // Today and Upcoming read as a day: morning to night.
+    return [...list].sort((a, b) => a.due_at.localeCompare(b.due_at));
   }, [all, filter, today]);
+  const nowId = filter === 'today' ? shown.find((o) => o.status !== 'completed' && o.status !== 'skipped')?.id : undefined;
 
-  const open = (o: Occurrence) => router.push({ pathname: '/occurrence/[id]', params: { id: o.id } });
-  const row = (o: Occurrence) => (
+  const row = (o: Occurrence, index: number, list: Occurrence[], onRail: boolean) => (
     <ChoreRow
       key={o.id}
       occurrence={o}
@@ -52,7 +53,9 @@ export default function OwnerChores() {
       timezone={timezone}
       forOwner
       assignee={members.byId.get(o.assignee_membership_id)?.display_name ?? null}
-      onPress={() => open(o)}
+      rail={onRail ? { first: index === 0, last: index === list.length - 1 } : undefined}
+      current={o.id === nowId}
+      onPress={() => router.push({ pathname: '/occurrence/[id]', params: { id: o.id } })}
     />
   );
 
@@ -65,11 +68,7 @@ export default function OwnerChores() {
   }, [filter, shown]);
 
   return (
-    <Screen
-      title="Chores"
-      onRefresh={refresh}
-      edges={['top']}
-      footer={<Button label="Add a chore" icon="plus" onPress={() => router.push('/chore/new')} />}>
+    <Screen title="Chores" onRefresh={refresh} edges={['top']} tabbed right={<Button label="Add" icon="plus" compact onPress={() => router.push('/chore/new')} accessibilityHint="Add a chore" />}>
       <ChipRow
         label="Filter chores"
         value={filter}
@@ -84,16 +83,16 @@ export default function OwnerChores() {
         <>
           {occurrences.isError ? <Banner tone="waiting" message="Could not refresh. This list may be a little old." actionLabel="Try again" onAction={() => void occurrences.refetch()} /> : null}
           {shown.length === 0 ? (
-            <EmptyState title={EMPTY[filter].title} body={EMPTY[filter].body} />
+            <EmptyState title={EMPTY[filter].title} body={EMPTY[filter].body} actionLabel={filter === 'today' ? 'Add a chore' : undefined} onAction={() => router.push('/chore/new')} />
           ) : groups ? (
             groups.map(([date, list]) => (
               <View key={date} style={{ gap: space[2] }}>
                 <SectionLabel>{relativeDay(date, today)}</SectionLabel>
-                {list.map(row)}
+                {list.map((o, i) => row(o, i, list, true))}
               </View>
             ))
           ) : (
-            <View style={{ gap: space[2] }}>{shown.map(row)}</View>
+            <View style={{ gap: space[2] }}>{shown.map((o, i) => row(o, i, shown, filter === 'today'))}</View>
           )}
         </>
       )}

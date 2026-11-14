@@ -19,6 +19,7 @@
     "check": "npm run tokens -- --check && npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
+    "@expo-google-fonts/bricolage-grotesque": "0.4.1",
     "@expo-google-fonts/encode-sans-condensed": "0.4.2",
     "@expo-google-fonts/hanken-grotesk": "0.4.3",
     "@expo/vector-icons": "^15.0.2",

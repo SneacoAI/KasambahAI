@@ -1,79 +1,121 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 
 import { isOverdue, type OccurrenceStatus, STATUS_LABEL } from '@/domain/chores';
-import { dateParts, formatInstantTime, formatTime, type LocalDate, relativeDay } from '@/domain/dates';
+import { formatInstantTime, formatTime, type LocalDate, relativeDay } from '@/domain/dates';
 import type { Occurrence } from '@/lib/api';
 import { type LocalPhoto, signedPhotoUrl } from '@/lib/media';
 import { color, theme } from '@/theme';
 
 import { Badge, type BadgeTone, Icon, type IconName, styles as core, Text } from './core';
 
-const { space, radius, border, tap } = theme;
+const { space, radius, tap, motion } = theme;
 
-// --- The calendar leaf: the app's one signature ---------------------------------
+/** True when the person asked their phone for less motion. Animations then jump to their end. */
+export function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((value) => alive && setReduced(value));
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
+  return reduced;
+}
+
+// --- The greeting and the ring: what every dashboard opens with ---------------------
+
+/** A hello by name, then the state of the day in one sentence. */
+export function Greeting({ hello, line }: { hello: string; line: string }) {
+  return (
+    <View accessible accessibilityRole="header" accessibilityLabel={`${hello} ${line}`}>
+      <Text variant="display">{hello}</Text>
+      <Text variant="display" tone="primary">
+        {line}
+      </Text>
+    </View>
+  );
+}
+
+/** Eases a number toward its target over a short time; jumps straight there when motion is reduced. */
+function useEased(target: number, duration: number, skip: boolean): number {
+  const [value, setValue] = useState(0);
+  const last = useRef(0);
+  useEffect(() => {
+    if (skip) return;
+    const from = last.current;
+    const start = Date.now();
+    let frame = 0;
+    const tick = () => {
+      const t = Math.min(1, (Date.now() - start) / duration);
+      const next = from + (target - from) * (1 - Math.pow(1 - t, 3));
+      last.current = next;
+      setValue(next);
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, duration, skip]);
+  return skip ? target : value;
+}
 
 /**
- * A tear-off calendar leaf for the household's "today". One per screen, at the top.
- * Sundays are filled, as on a wall calendar.
+ * The day's progress as a ring that fills. The app's signature: one per dashboard.
+ * The count is written inside it, so the ring is never the only way to read progress.
  */
-export function CalendarLeaf({ date }: { date: LocalDate }) {
-  const p = dateParts(date);
+export function ProgressRing({ done, total, size = 124, caption = 'today' }: { done: number; total: number; size?: number; caption?: string }) {
+  const stroke = 12;
+  const r = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * r;
+  const ratio = total > 0 ? Math.min(1, done / total) : 0;
+  const reduced = useReducedMotion();
+  const shown = useEased(ratio, 900, reduced);
+  const offset = circumference * (1 - shown);
   return (
     <View
       accessible
-      accessibilityRole="text"
-      accessibilityLabel={`${p.weekdayLong}, ${p.monthLong} ${p.day}`}
-      style={[leaf.frame, p.isSunday && { backgroundColor: color.primaryTint }]}>
-      <View style={leaf.strip}>
-        <View style={leaf.holes}>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <View key={i} style={leaf.hole} />
-          ))}
-        </View>
-        <Text variant="utility" tone="onPrimary" center>
-          {p.weekdayShort}
+      accessibilityRole="progressbar"
+      accessibilityLabel={`${done} of ${total} done ${caption}`}
+      accessibilityValue={{ min: 0, max: total, now: done }}
+      style={{ width: size, height: size }}>
+      <Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={color.sunken} strokeWidth={stroke} fill="none" />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={color.primary}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          fill="none"
+          strokeDasharray={`${circumference} ${circumference}`}
+          strokeDashoffset={offset}
+        />
+      </Svg>
+      <View style={[StyleSheet.absoluteFill, parts.ringCentre]}>
+        <Text variant="figure">
+          {done}/{total}
         </Text>
-      </View>
-      <Text variant="leaf" tone="primary" center style={{ marginTop: space[1] }}>
-        {p.day}
-      </Text>
-      <Text variant="utility" tone="muted" center style={{ marginBottom: space[2] }}>
-        {p.monthShort}
-      </Text>
-    </View>
-  );
-}
-
-/** The leaf with the single number this screen is about. */
-export function DayHeader({ date, label, figure, caption }: { date: LocalDate; label: string; figure: string; caption?: string }) {
-  return (
-    <View style={leaf.header}>
-      <CalendarLeaf date={date} />
-      <View style={{ flex: 1, minWidth: 120 }} accessible accessibilityLabel={`${label}: ${figure}${caption ? `. ${caption}` : ''}`}>
-        <Text variant="utility" tone="muted">
-          {label}
+        <Text variant="small" tone="muted">
+          {caption}
         </Text>
-        <Text variant="figure" tone="primary">
-          {figure}
-        </Text>
-        {caption ? (
-          <Text variant="small" tone="muted">
-            {caption}
-          </Text>
-        ) : null}
       </View>
     </View>
   );
 }
 
-export function ProgressBar({ done, total }: { done: number; total: number }) {
-  const ratio = total > 0 ? Math.min(1, done / total) : 0;
+/** The ring beside the one thing that needs this person now. */
+export function DaySummary({ done, total, children }: { done: number; total: number; children: ReactNode }) {
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel={`${done} of ${total} done`} accessibilityValue={{ min: 0, max: total, now: done }} style={parts.bar}>
-      <View style={[parts.barFill, { width: `${Math.round(ratio * 100)}%` }]} />
+    <View style={parts.summary}>
+      <ProgressRing done={done} total={total} />
+      <View style={{ flex: 1, minWidth: 140, gap: space[1] }}>{children}</View>
     </View>
   );
 }
@@ -104,45 +146,69 @@ export function StatusBadge({ status, forOwner, late }: { status: OccurrenceStat
   return <Badge label={label} tone={STATUS_TONE[status]} icon={STATUS_ICON[status]} />;
 }
 
+/** "Lorna · done 8:12 AM", "Due today 7:30 PM": who, then where it stands, in words. */
 export function choreMeta(o: Occurrence, today: LocalDate, timezone: string, assignee?: string | null): string {
-  const bits: string[] = [];
-  if (o.status === 'completed' && o.completed_at) bits.push(`Done ${formatInstantTime(o.completed_at, timezone)}`);
-  else if (o.status === 'needs_review') bits.push(`Sent ${formatInstantTime(o.updated_at, timezone)}`);
-  else bits.push(`Due ${relativeDay(o.local_date, today).toLowerCase()} ${formatTime(o.due_local_time)}`);
-  if (assignee) bits.push(assignee);
-  return bits.join(' · ');
+  let state: string;
+  if (o.status === 'completed' && o.completed_at) state = `done ${formatInstantTime(o.completed_at, timezone)}`;
+  else if (o.status === 'needs_review') state = `sent ${formatInstantTime(o.updated_at, timezone)}`;
+  else if (o.status === 'skipped') state = 'skipped';
+  else state = `due ${relativeDay(o.local_date, today).toLowerCase()} ${formatTime(o.due_local_time)}`;
+  return assignee ? `${assignee} · ${state}` : state.charAt(0).toUpperCase() + state.slice(1);
 }
 
-export function ChoreRow({ occurrence, today, timezone, assignee, forOwner, onPress }: { occurrence: Occurrence; today: LocalDate; timezone: string; assignee?: string | null; forOwner?: boolean; onPress: () => void }) {
+export type RailPosition = { first: boolean; last: boolean };
+
+/**
+ * One chore. In a day's list it sits on a rail, morning to night: a filled dot is done,
+ * a ringed dot is where the day is now. The state is always written out as well.
+ */
+export function ChoreRow({ occurrence, today, timezone, assignee, forOwner, onPress, rail, current }: { occurrence: Occurrence; today: LocalDate; timezone: string; assignee?: string | null; forOwner?: boolean; onPress: () => void; rail?: RailPosition; current?: boolean }) {
   const late = isOverdue(occurrence);
   const meta = choreMeta(occurrence, today, timezone, assignee);
-  const done = occurrence.status === 'completed';
-  return (
+  const status = occurrence.status;
+  const done = status === 'completed';
+  const quiet = done || status === 'skipped';
+  const spoken = status === 'needs_review' && forOwner ? 'Needs review' : STATUS_LABEL[status];
+  // To do and done read from the dot and the line of text; anything else earns a badge.
+  const showBadge = late || status === 'blocked' || status === 'needs_review' || status === 'redo_requested' || status === 'skipped';
+
+  const body = (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${occurrence.title}. ${occurrence.status === 'needs_review' && forOwner ? 'Needs review' : STATUS_LABEL[occurrence.status]}${late ? ', late' : ''}. ${meta}`}
+      accessibilityLabel={`${occurrence.title}. ${spoken}${late ? ', late' : ''}. ${meta}`}
       onPress={onPress}
-      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [parts.row, pressed && { backgroundColor: color.sunken }, focused && core.focus]}>
-      <View style={[parts.tile, { backgroundColor: done ? color.successTint : color.chores }]}>
-        {done ? (
-          <Icon name="check-bold" tint={color.success} />
-        ) : (
-          <Text variant="title" style={{ color: color.choresInk }}>
-            {occurrence.title.trim().charAt(0).toUpperCase()}
-          </Text>
-        )}
-      </View>
+      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [
+        parts.row,
+        current && { backgroundColor: color.primaryTint },
+        pressed && { transform: [{ scale: 0.98 }], backgroundColor: current ? color.primaryTint : color.line },
+        focused && core.focus,
+      ]}>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="bodyStrong">{occurrence.title}</Text>
+        <Text variant="bodyStrong" tone={quiet ? 'muted' : 'ink'}>
+          {occurrence.title}
+        </Text>
         <Text variant="small" tone="muted">
           {meta}
         </Text>
-        <View style={{ marginTop: space[1] }}>
-          <StatusBadge status={occurrence.status} forOwner={forOwner} late={late} />
-        </View>
+        {showBadge ? (
+          <View style={{ marginTop: space[1] }}>
+            <StatusBadge status={status} forOwner={forOwner} late={late} />
+          </View>
+        ) : null}
       </View>
-      <Icon name="chevron-right" tint={color.inkMuted} />
+      {done ? <Icon name="check" tint={color.success} /> : <Icon name="chevron-right" tint={color.inkMuted} />}
     </Pressable>
+  );
+  if (!rail) return body;
+
+  return (
+    <View style={parts.railRow}>
+      <View style={parts.rail} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={[parts.railLine, rail.first && { top: 24 }, rail.last && { bottom: undefined, height: 24 }, rail.first && rail.last && { height: 0 }]} />
+        <View style={[parts.dot, done && parts.dotDone, current && parts.dotNow, (status === 'blocked' || late) && !done && parts.dotAlert]} />
+      </View>
+      <View style={{ flex: 1 }}>{body}</View>
+    </View>
   );
 }
 
@@ -153,14 +219,14 @@ export function LinkRow({ icon, title, detail, badge, onPress, tint = color.sunk
       accessibilityRole="button"
       accessibilityLabel={[title, detail, badge?.label].filter(Boolean).join('. ')}
       onPress={onPress}
-      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [parts.row, pressed && { backgroundColor: color.sunken }, focused && core.focus]}>
-      <View style={[parts.tile, { backgroundColor: tint }]}>
-        <Icon name={icon} tint={ink} />
-      </View>
+      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [parts.row, { backgroundColor: tint }, pressed && { transform: [{ scale: 0.98 }] }, focused && core.focus]}>
+      <Icon name={icon} tint={ink} size={24} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="bodyStrong">{title}</Text>
+        <Text variant="bodyStrong" style={{ color: ink }}>
+          {title}
+        </Text>
         {detail ? (
-          <Text variant="small" tone="muted">
+          <Text variant="small" style={{ color: ink }}>
             {detail}
           </Text>
         ) : null}
@@ -170,7 +236,7 @@ export function LinkRow({ icon, title, detail, badge, onPress, tint = color.sunk
           </View>
         ) : null}
       </View>
-      <Icon name="chevron-right" tint={color.inkMuted} />
+      <Icon name="chevron-right" tint={ink} />
     </Pressable>
   );
 }
@@ -182,10 +248,10 @@ export function ModuleTile({ label, icon, tint, ink, onPress, detail }: { label:
       accessibilityRole="button"
       accessibilityLabel={detail ? `${label}. ${detail}` : label}
       onPress={onPress}
-      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [parts.module, { backgroundColor: tint }, pressed && { opacity: 0.8 }, focused && core.focus]}>
-      <Icon name={icon} tint={ink} />
+      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [parts.module, { backgroundColor: tint }, pressed && { transform: [{ scale: 0.97 }] }, focused && core.focus]}>
+      <Icon name={icon} tint={ink} size={26} />
       <View>
-        <Text variant="utility" style={{ color: ink }}>
+        <Text variant="title" style={{ color: ink }}>
           {label}
         </Text>
         {detail ? (
@@ -240,6 +306,7 @@ export function PrivatePhoto({ objectPath, size = 96, label }: { objectPath: str
       contentFit="cover"
       // Never write private photos to a shared disk cache.
       cachePolicy="memory"
+      transition={motion.settle}
       onError={() => setFailed(true)}
       style={[parts.photo, box]}
     />
@@ -287,48 +354,38 @@ export function Initials({ name, size = tap.min }: { name: string | null | undef
   );
 }
 
-const leaf = StyleSheet.create({
-  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[4] },
-  frame: {
-    width: 104,
-    borderRadius: radius.md,
-    borderWidth: border.hairline,
-    borderColor: color.line,
-    backgroundColor: color.surface,
-    overflow: 'hidden',
-  },
-  strip: { backgroundColor: color.primary, paddingBottom: space[1] },
-  holes: { flexDirection: 'row', justifyContent: 'space-evenly', paddingTop: 5, paddingBottom: 4 },
-  hole: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.paper },
-});
-
 const parts = StyleSheet.create({
-  bar: { height: 10, borderRadius: radius.pill, backgroundColor: color.sunken, overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: radius.pill, backgroundColor: color.primaryInk },
+  ringCentre: { alignItems: 'center', justifyContent: 'center' },
+  summary: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[5] },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
-    padding: space[3],
-    minHeight: 72,
-    backgroundColor: color.surface,
+    paddingVertical: space[3],
+    paddingHorizontal: space[4],
+    minHeight: 68,
+    backgroundColor: color.sunken,
     borderRadius: radius.md,
-    borderWidth: border.hairline,
-    borderColor: color.line,
   },
-  tile: { width: 52, height: 52, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  module: { flex: 1, minHeight: 104, borderRadius: radius.md, padding: space[3], justifyContent: 'space-between' },
+  railRow: { flexDirection: 'row', alignItems: 'stretch', gap: space[2] },
+  rail: { width: 20, alignItems: 'center' },
+  railLine: { position: 'absolute', top: 0, bottom: -space[2], width: 2, backgroundColor: color.line },
+  dot: { marginTop: 17, width: 14, height: 14, borderRadius: 7, backgroundColor: color.paper, borderWidth: 2, borderColor: color.line },
+  dotDone: { backgroundColor: color.primaryInk, borderColor: color.primaryInk },
+  dotNow: { borderColor: color.primaryInk, borderWidth: 3 },
+  dotAlert: { borderColor: color.danger, borderWidth: 3 },
+  module: { flex: 1, minHeight: 112, borderRadius: radius.lg, padding: space[4], justifyContent: 'space-between' },
   strip: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   photo: { borderRadius: radius.md, backgroundColor: color.sunken, overflow: 'hidden' },
   photoFull: { width: '100%', aspectRatio: 4 / 3 },
-  photoMissing: { alignItems: 'center', justifyContent: 'center', gap: space[1], borderWidth: border.hairline, borderColor: color.line },
+  photoMissing: { alignItems: 'center', justifyContent: 'center', gap: space[1] },
   remove: {
     position: 'absolute',
     top: space[2],
     right: space[2],
     width: tap.min,
     height: tap.min,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     backgroundColor: color.dangerTint,
     alignItems: 'center',
     justifyContent: 'center',

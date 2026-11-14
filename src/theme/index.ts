@@ -7,8 +7,9 @@ import { tokens } from './tokens';
  * Components read `theme`; no component hard-codes a colour, size, radius or font.
  */
 export const fonts = {
-  display: 'EncodeSansCondensed_800ExtraBold',
-  utility: 'EncodeSansCondensed_600SemiBold',
+  display: 'BricolageGrotesque_700Bold',
+  displayMedium: 'BricolageGrotesque_500Medium',
+  utility: 'HankenGrotesk_700Bold',
   body: 'HankenGrotesk_400Regular',
   bodyMedium: 'HankenGrotesk_500Medium',
   bodyBold: 'HankenGrotesk_700Bold',
@@ -70,15 +71,14 @@ export const motion = { press: tokens.motionPress, settle: tokens.motionSettle }
 
 const tabular: TextStyle = Platform.OS === 'web' ? ({ fontVariant: ['tabular-nums'] } as TextStyle) : { fontVariant: ['tabular-nums'] };
 
-export type TextVariant = 'leaf' | 'figure' | 'heading' | 'title' | 'body' | 'bodyStrong' | 'small' | 'smallStrong' | 'utility';
+export type TextVariant = 'display' | 'figure' | 'heading' | 'title' | 'body' | 'bodyStrong' | 'small' | 'smallStrong' | 'utility';
 
 export const type: Record<TextVariant, TextStyle> = {
-  leaf: {
+  display: {
     fontFamily: fonts.display,
-    fontSize: tokens.sizeLeaf,
-    lineHeight: Math.round(tokens.sizeLeaf * tokens.leadingTight),
-    letterSpacing: tokens.sizeLeaf * tokens.trackingDisplay,
-    ...tabular,
+    fontSize: tokens.sizeDisplay,
+    lineHeight: Math.round(tokens.sizeDisplay * tokens.leadingTight),
+    letterSpacing: tokens.sizeDisplay * tokens.trackingDisplay,
   },
   figure: {
     fontFamily: fonts.display,
@@ -91,8 +91,9 @@ export const type: Record<TextVariant, TextStyle> = {
     fontFamily: fonts.display,
     fontSize: tokens.sizeHeading,
     lineHeight: Math.round(tokens.sizeHeading * tokens.leadingHeading),
+    letterSpacing: tokens.sizeHeading * tokens.trackingDisplay,
   },
-  title: { fontFamily: fonts.bodyBold, fontSize: tokens.sizeTitle, lineHeight: Math.round(tokens.sizeTitle * 1.25) },
+  title: { fontFamily: fonts.bodyBold, fontSize: tokens.sizeTitle, lineHeight: Math.round(tokens.sizeTitle * 1.3) },
   body: { fontFamily: fonts.body, fontSize: tokens.sizeBody, lineHeight: Math.round(tokens.sizeBody * tokens.leadingBody) },
   bodyStrong: {
     fontFamily: fonts.bodyBold,
@@ -101,13 +102,8 @@ export const type: Record<TextVariant, TextStyle> = {
   },
   small: { fontFamily: fonts.body, fontSize: tokens.sizeSmall, lineHeight: Math.round(tokens.sizeSmall * 1.4) },
   smallStrong: { fontFamily: fonts.bodyBold, fontSize: tokens.sizeSmall, lineHeight: Math.round(tokens.sizeSmall * 1.4) },
-  utility: {
-    fontFamily: fonts.utility,
-    fontSize: tokens.sizeUtility,
-    lineHeight: Math.round(tokens.sizeUtility * 1.3),
-    letterSpacing: tokens.sizeUtility * tokens.trackingUtility,
-    textTransform: 'uppercase',
-  },
+  // Labels are quiet and sentence case: no capitals, no tracking.
+  utility: { fontFamily: fonts.utility, fontSize: tokens.sizeUtility, lineHeight: Math.round(tokens.sizeUtility * 1.35) },
 };
 
 /** Content never stretches wider than a phone; on the web build it is centred. */

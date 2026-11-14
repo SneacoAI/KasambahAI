@@ -1,4 +1,4 @@
-import { EncodeSansCondensed_600SemiBold, EncodeSansCondensed_800ExtraBold } from '@expo-google-fonts/encode-sans-condensed';
+import { BricolageGrotesque_500Medium, BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque';
 import { HankenGrotesk_400Regular, HankenGrotesk_500Medium, HankenGrotesk_700Bold } from '@expo-google-fonts/hanken-grotesk';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
@@ -17,8 +17,8 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   const [fontsReady, fontError] = useFonts({
-    EncodeSansCondensed_600SemiBold,
-    EncodeSansCondensed_800ExtraBold,
+    BricolageGrotesque_500Medium,
+    BricolageGrotesque_700Bold,
     HankenGrotesk_400Regular,
     HankenGrotesk_500Medium,
     HankenGrotesk_700Bold,

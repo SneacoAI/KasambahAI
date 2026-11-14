@@ -44,7 +44,7 @@ export function Text({ variant = 'body', tone = 'ink', center, style, ...rest }:
   return (
     <RNText
       accessibilityRole={heading ? 'header' : undefined}
-      maxFontSizeMultiplier={variant === 'leaf' || variant === 'figure' ? 1.3 : 2}
+      maxFontSizeMultiplier={variant === 'display' || variant === 'figure' ? 1.3 : 2}
       {...rest}
       style={[type[variant], { color: toneColor[tone] }, center && styles.center, style]}
     />
@@ -272,9 +272,11 @@ export type ScreenProps = PropsWithChildren<{
   onRefresh?: () => Promise<unknown>;
   scroll?: boolean;
   edges?: ('top' | 'bottom')[];
+  /** Leaves room for the floating tab bar. */
+  tabbed?: boolean;
 }>;
 
-export function Screen({ title, back, right, footer, children, onRefresh, scroll = true, edges = ['top', 'bottom'] }: ScreenProps) {
+export function Screen({ title, back, right, footer, children, onRefresh, scroll = true, edges = ['top', 'bottom'], tabbed }: ScreenProps) {
   const [refreshing, setRefreshing] = useState(false);
   const refresh = onRefresh
     ? async () => {
@@ -291,7 +293,7 @@ export function Screen({ title, back, right, footer, children, onRefresh, scroll
   const body = scroll ? (
     <ScrollView
       style={{ flex: 1 }}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, tabbed && styles.contentTabbed]}
       keyboardShouldPersistTaps="handled"
       refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.primaryInk} /> : undefined}>
       {children}
@@ -391,26 +393,25 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[2],
-    paddingHorizontal: space[4],
+    paddingHorizontal: space[5],
     paddingTop: space[3],
     paddingBottom: space[2],
     minHeight: tap.primary,
   },
-  content: { paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: space[8], gap: space[4] },
+  content: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[8], gap: space[5] },
+  contentTabbed: { paddingBottom: 124 },
   footer: {
     paddingHorizontal: space[4],
     paddingTop: space[3],
     paddingBottom: space[3],
     gap: space[2],
-    borderTopWidth: border.hairline,
-    borderTopColor: color.line,
     backgroundColor: color.paper,
   },
   button: {
     minHeight: tap.primary,
     paddingHorizontal: space[5],
     paddingVertical: space[3],
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     borderWidth: border.strong,
     borderColor: 'transparent',
     flexDirection: 'row',
@@ -428,7 +429,7 @@ export const styles = StyleSheet.create({
   iconButton: {
     width: tap.min,
     height: tap.min,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: color.sunken,
@@ -458,18 +459,16 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[1],
-    paddingHorizontal: space[2],
+    paddingHorizontal: space[3],
     paddingVertical: space[1],
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     alignSelf: 'flex-start',
   },
   banner: { flexDirection: 'row', gap: space[3], padding: space[4], borderRadius: radius.md, alignItems: 'flex-start' },
   bannerAction: { minHeight: tap.min, justifyContent: 'center', alignSelf: 'flex-start' },
   card: {
-    backgroundColor: color.surface,
+    backgroundColor: color.sunken,
     borderRadius: radius.md,
-    borderWidth: border.hairline,
-    borderColor: color.line,
     padding: space[4],
     gap: space[3],
   },
@@ -478,24 +477,19 @@ export const styles = StyleSheet.create({
     gap: space[2],
     paddingVertical: space[8],
     paddingHorizontal: space[5],
-    backgroundColor: color.surface,
-    borderRadius: radius.md,
-    borderWidth: border.hairline,
-    borderColor: color.line,
-    borderStyle: 'dashed',
+    backgroundColor: color.sunken,
+    borderRadius: radius.lg,
   },
   skeletonRow: {
     flexDirection: 'row',
     gap: space[3],
     alignItems: 'center',
-    padding: space[3],
-    backgroundColor: color.surface,
+    padding: space[4],
+    backgroundColor: color.sunken,
     borderRadius: radius.md,
-    borderWidth: border.hairline,
-    borderColor: color.line,
   },
-  skeletonThumb: { width: 52, height: 52, borderRadius: radius.sm, backgroundColor: color.sunken },
-  skeletonLine: { height: 14, borderRadius: radius.sm, backgroundColor: color.sunken },
+  skeletonThumb: { width: 14, height: 14, borderRadius: 7, backgroundColor: color.line },
+  skeletonLine: { height: 14, borderRadius: radius.sm, backgroundColor: color.line },
 });
 
 export type { TextStyle };

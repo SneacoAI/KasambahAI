@@ -61,25 +61,26 @@
   --color-scrim: rgba(16, 26, 46, 0.45);
 
   /* --- Type ---------------------------------------------------------------- */
-  /* Display and utility: condensed signage numerals, as on a kitchen wall calendar.
-     Body: a plain grotesque. Both carry the peso sign, which decided the choice. */
-  --font-display: "Encode Sans Condensed";
+  /* Direction "Agos" (owner's choice, 13 Nov 2026): calm, airy, current.
+     Display: a soft contemporary grotesque for the greeting, headings and the ring figure.
+     Body: a plain grotesque. Both carry the peso sign. */
+  --font-display: "Bricolage Grotesque";
   --font-body: "Hanken Grotesk";
 
-  /* Sizes. Largest to smallest is 6:1 on purpose: one number is huge, labels are small. */
-  --size-leaf: 72px;      /* today's date numeral on the calendar leaf */
-  --size-figure: 44px;    /* the one number a card is about: 3/6, counts, amounts */
-  --size-heading: 28px;   /* screen titles */
-  --size-title: 20px;     /* card and row titles */
+  /* Sizes. The greeting is the loudest thing on a screen; labels are quiet and sentence case. */
+  --size-display: 32px;   /* the greeting and its one-line summary */
+  --size-figure: 34px;    /* the number inside the progress ring, countdowns */
+  --size-heading: 26px;   /* screen titles */
+  --size-title: 18px;     /* card and sheet titles */
   --size-body: 16px;      /* reading text; never smaller for sentences */
   --size-small: 14px;     /* supporting lines */
-  --size-utility: 12px;   /* caps labels, tab labels, weekday strips */
+  --size-utility: 13px;   /* section labels, chips, tab labels: bold, sentence case */
 
-  --leading-tight: 1.0;
+  --leading-tight: 1.08;
   --leading-heading: 1.15;
   --leading-body: 1.5;
-  --tracking-display: -0.01em;
-  --tracking-utility: 0.06em;
+  --tracking-display: -0.02em;
+  --tracking-utility: 0em;
 
   /* --- Space: 4px base ----------------------------------------------------- */
   --space-1: 4px;
@@ -92,14 +93,14 @@
   --space-12: 48px;
 
   /* --- Shape ---------------------------------------------------------------- */
-  /* Client reference: rounded cards. Three radii, no in-betweens. */
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
+  /* Soft, generous corners. Three radii, no in-betweens. */
+  --radius-sm: 10px;
+  --radius-md: 18px;
+  --radius-lg: 28px;
   --radius-pill: 999px;
   --border-hairline: 1px;
   --border-strong: 2px;
-  /* No shadows anywhere: surfaces are separated by a hairline, like paper on paper. */
+  /* No shadows and no outlines on cards: surfaces are separated by a soft tint and by space. */
 
   /* --- Touch and motion ------------------------------------------------------ */
   /* Helpers use this mid-chore, often one-handed. 48 is the floor, 56 for primary actions. */

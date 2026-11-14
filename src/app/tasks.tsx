@@ -2,16 +2,17 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { type HelperFilter, isUnresolved, matchesHelperFilter } from '@/domain/chores';
-import { relativeDay } from '@/domain/dates';
+import { canSubmit, type HelperFilter, isUnresolved, matchesHelperFilter } from '@/domain/chores';
+import { formatTime, relativeDay } from '@/domain/dates';
+import { greeting, helperDayLine } from '@/domain/greeting';
 import { sortForList, useOccurrences, useRefreshHousehold } from '@/features/chores/data';
 import { MemberGate } from '@/features/gate';
 import { HeaderActions } from '@/features/header';
 import { asApiError, type Occurrence } from '@/lib/api';
 import { useMember } from '@/lib/session';
 import { theme } from '@/theme';
-import { Banner, ChipRow, EmptyState, ErrorState, LoadingRows, Screen, SectionLabel, Text } from '@/ui/core';
-import { ChoreRow, DayHeader } from '@/ui/parts';
+import { Banner, ChipRow, EmptyState, ErrorState, LinkButton, LoadingRows, Screen, SectionLabel, Text } from '@/ui/core';
+import { ChoreRow, DaySummary, Greeting } from '@/ui/parts';
 
 const { space } = theme;
 const FILTERS: HelperFilter[] = ['today', 'upcoming', 'completed'];
@@ -24,7 +25,7 @@ const EMPTY: Record<HelperFilter, { title: string; body: string }> = {
 };
 
 function MyTasks() {
-  const { today, timezone, membershipId } = useMember();
+  const { today, timezone, membershipId, householdName, profile } = useMember();
   const [filter, setFilter] = useState<HelperFilter>('today');
   const occurrences = useOccurrences();
   const refresh = useRefreshHousehold();
@@ -32,17 +33,28 @@ function MyTasks() {
   // The server already sends a helper only their own chores; this keeps an owner's own list tidy too.
   const mine = useMemo(() => (occurrences.data ?? []).filter((o) => o.assignee_membership_id === membershipId), [occurrences.data, membershipId]);
   const todays = mine.filter((o) => o.local_date === today && o.status !== 'skipped');
+  const doneToday = todays.filter((o) => o.status === 'completed').length;
   // Work waiting for the owner's review is not the helper's to do, so it is not counted as left.
   const left = mine.filter((o) => matchesHelperFilter(o, 'today', today) && isUnresolved(o.status) && o.status !== 'needs_review').length;
   const shown = useMemo(() => {
     const list = mine.filter((o) => matchesHelperFilter(o, filter, today));
     if (filter === 'completed') return sortForList(list, true).slice(0, 60);
-    if (filter === 'upcoming') return [...list].sort((a, b) => a.due_at.localeCompare(b.due_at));
-    return sortForList(list);
+    return [...list].sort((a, b) => a.due_at.localeCompare(b.due_at));
   }, [mine, filter, today]);
+  // The next thing to do: the earliest chore this person can act on.
+  const next = mine.filter((o) => matchesHelperFilter(o, 'today', today) && canSubmit(o.status)).sort((a, b) => a.due_at.localeCompare(b.due_at))[0];
+  const open = (o: Occurrence) => router.push({ pathname: '/occurrence/[id]', params: { id: o.id } });
 
-  const row = (o: Occurrence) => (
-    <ChoreRow key={o.id} occurrence={o} today={today} timezone={timezone} onPress={() => router.push({ pathname: '/occurrence/[id]', params: { id: o.id } })} />
+  const row = (o: Occurrence, index: number, list: Occurrence[], onRail: boolean) => (
+    <ChoreRow
+      key={o.id}
+      occurrence={o}
+      today={today}
+      timezone={timezone}
+      rail={onRail ? { first: index === 0, last: index === list.length - 1 } : undefined}
+      current={filter === 'today' && o.id === next?.id}
+      onPress={() => open(o)}
+    />
   );
   const groups = useMemo(() => {
     if (filter !== 'upcoming') return null;
@@ -52,13 +64,36 @@ function MyTasks() {
   }, [filter, shown]);
 
   return (
-    <Screen title="My tasks" right={<HeaderActions />} onRefresh={refresh}>
-      <DayHeader
-        date={today}
-        label="Left today"
-        figure={occurrences.isPending ? '–' : String(left)}
-        caption={occurrences.isPending ? undefined : todays.length === 0 ? 'No chores today' : `of ${todays.length} ${todays.length === 1 ? 'chore' : 'chores'} today`}
-      />
+    <Screen right={<HeaderActions />} onRefresh={refresh}>
+      <View style={{ gap: space[1] }}>
+        <SectionLabel>{householdName}</SectionLabel>
+        <Greeting hello={greeting(timezone, profile?.display_name, 'fil')} line={occurrences.isPending ? 'Loading your day.' : helperDayLine(left, todays.length)} />
+      </View>
+
+      {occurrences.isPending ? null : (
+        <DaySummary done={doneToday} total={todays.length}>
+          {next ? (
+            <>
+              <Text variant="small" tone="muted">
+                Next
+              </Text>
+              <Text variant="bodyStrong">{next.title}</Text>
+              <Text variant="small" tone="muted">
+                Due {relativeDay(next.local_date, today).toLowerCase()} {formatTime(next.due_local_time)}
+              </Text>
+              <LinkButton label="Open" icon="arrow-right" onPress={() => open(next)} />
+            </>
+          ) : (
+            <>
+              <Text variant="bodyStrong">{todays.length > 0 ? 'Salamat. Nothing more to do now.' : 'Nothing assigned for today.'}</Text>
+              <Text variant="small" tone="muted">
+                New chores from the owner will appear here.
+              </Text>
+            </>
+          )}
+        </DaySummary>
+      )}
+
       <ChipRow
         label="Filter my tasks"
         value={filter}
@@ -78,11 +113,11 @@ function MyTasks() {
             groups.map(([date, list]) => (
               <View key={date} style={{ gap: space[2] }}>
                 <SectionLabel>{relativeDay(date, today)}</SectionLabel>
-                {list.map(row)}
+                {list.map((o, i) => row(o, i, list, true))}
               </View>
             ))
           ) : (
-            <View style={{ gap: space[2] }}>{shown.map(row)}</View>
+            <View style={{ gap: space[2] }}>{shown.map((o, i) => row(o, i, shown, filter === 'today'))}</View>
           )}
         </>
       )}

@@ -1,12 +1,10 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { localToday } from '@/domain/dates';
 import { Gate } from '@/features/gate';
 import { isLocalStack } from '@/lib/supabase';
 import { theme } from '@/theme';
 import { Banner, Button, Screen, Text } from '@/ui/core';
-import { CalendarLeaf } from '@/ui/parts';
 
 const { space } = theme;
 
@@ -21,13 +19,18 @@ export default function Welcome() {
           </>
         }>
         <View style={{ paddingTop: space[8], gap: space[5] }}>
-          <CalendarLeaf date={localToday('Asia/Manila')} />
-          <View style={{ gap: space[2] }}>
-            <Text variant="heading">KasambahAI</Text>
-            <Text variant="body" tone="muted">
-              The day&apos;s chores for the whole household: who does what, by when, with a photo when it is done.
+          <Text variant="utility" tone="muted">
+            KasambahAI
+          </Text>
+          <View>
+            <Text variant="display">Magandang araw.</Text>
+            <Text variant="display" tone="primary">
+              One calm place for the house.
             </Text>
           </View>
+          <Text variant="body" tone="muted">
+            Who does what today, by when, with a photo when it is done. No more asking twice.
+          </Text>
           <View style={{ gap: space[2] }}>
             <Text variant="bodyStrong">Joining as a helper?</Text>
             <Text variant="body" tone="muted">
