@@ -10,9 +10,9 @@ import { MemberGate } from '@/features/gate';
 import { HeaderActions } from '@/features/header';
 import { asApiError, type Occurrence } from '@/lib/api';
 import { useMember } from '@/lib/session';
-import { theme } from '@/theme';
-import { Banner, ChipRow, EmptyState, ErrorState, LinkButton, LoadingRows, Screen, SectionLabel, Text } from '@/ui/core';
-import { ChoreRow, DaySummary, Greeting } from '@/ui/parts';
+import { color, theme } from '@/theme';
+import { Banner, Button, ChipRow, EmptyState, ErrorState, LoadingRows, Screen, SectionLabel, Text } from '@/ui/core';
+import { ChoreRow, DaySummary, Hero } from '@/ui/parts';
 
 const { space } = theme;
 const FILTERS: HelperFilter[] = ['today', 'upcoming', 'completed'];
@@ -64,36 +64,37 @@ function MyTasks() {
   }, [filter, shown]);
 
   return (
-    <Screen right={<HeaderActions />} onRefresh={refresh}>
-      <View style={{ gap: space[1] }}>
-        <SectionLabel>{householdName}</SectionLabel>
-        <Greeting hello={greeting(timezone, profile?.display_name, 'fil')} line={occurrences.isPending ? 'Loading your day.' : helperDayLine(left, todays.length)} />
-      </View>
+    <Screen onRefresh={refresh} edges={['bottom']} bleed>
+      <Hero
+        eyebrow={householdName}
+        hello={greeting(timezone, profile?.display_name, 'fil')}
+        line={occurrences.isPending ? 'Tinitingnan ang araw mo.' : helperDayLine(left, todays.length)}
+        actions={<HeaderActions />}>
+        {occurrences.isPending ? null : (
+          <DaySummary done={doneToday} total={todays.length}>
+            {next ? (
+              <>
+                <Text variant="smallStrong" style={{ color: color.onPrimary }}>
+                  Next
+                </Text>
+                <Text variant="title" style={{ color: color.onPrimary }}>
+                  {next.title}
+                </Text>
+                <Text variant="small" style={{ color: color.onPrimary }}>
+                  Due {relativeDay(next.local_date, today).toLowerCase()} {formatTime(next.due_local_time)}
+                </Text>
+                <Button label="Open" variant="dark" compact icon="arrow-right" onPress={() => open(next)} />
+              </>
+            ) : (
+              <Text variant="bodyStrong" style={{ color: color.onPrimary }}>
+                {todays.length > 0 ? 'Salamat. Nothing more to do now.' : 'Nothing assigned for today. New chores will appear here.'}
+              </Text>
+            )}
+          </DaySummary>
+        )}
+      </Hero>
 
-      {occurrences.isPending ? null : (
-        <DaySummary done={doneToday} total={todays.length}>
-          {next ? (
-            <>
-              <Text variant="small" tone="muted">
-                Next
-              </Text>
-              <Text variant="bodyStrong">{next.title}</Text>
-              <Text variant="small" tone="muted">
-                Due {relativeDay(next.local_date, today).toLowerCase()} {formatTime(next.due_local_time)}
-              </Text>
-              <LinkButton label="Open" icon="arrow-right" onPress={() => open(next)} />
-            </>
-          ) : (
-            <>
-              <Text variant="bodyStrong">{todays.length > 0 ? 'Salamat. Nothing more to do now.' : 'Nothing assigned for today.'}</Text>
-              <Text variant="small" tone="muted">
-                New chores from the owner will appear here.
-              </Text>
-            </>
-          )}
-        </DaySummary>
-      )}
-
+      <View style={{ paddingHorizontal: space[5], gap: space[5] }}>
       <ChipRow
         label="Filter my tasks"
         value={filter}
@@ -121,9 +122,10 @@ function MyTasks() {
           )}
         </>
       )}
-      <Text variant="small" tone="muted">
-        You see only what is assigned to you.
-      </Text>
+        <Text variant="small" tone="muted">
+          You see only what is assigned to you.
+        </Text>
+      </View>
     </Screen>
   );
 }

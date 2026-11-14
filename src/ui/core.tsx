@@ -70,7 +70,7 @@ export function Icon({ name, size = 22, tint = color.ink }: { name: IconName; si
 
 // --- Button ----------------------------------------------------------------------
 
-type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger';
+type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'dark';
 
 export type ButtonProps = {
   label: string;
@@ -91,7 +91,9 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, bu
   const fg =
     blocked && !busy
       ? color.inkMuted
-      : variant === 'primary'
+      : variant === 'dark'
+        ? color.paper
+        : variant === 'primary'
         ? color.onPrimary
         : variant === 'secondary'
           ? color.primaryInk
@@ -111,6 +113,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, bu
         styles.button,
         compact && styles.buttonCompact,
         variant === 'primary' && { backgroundColor: pressed ? color.primaryPressed : color.primary },
+        variant === 'dark' && { backgroundColor: pressed ? color.inkMuted : color.ink },
         variant === 'secondary' && { backgroundColor: pressed ? color.primaryTint : color.surface, borderColor: color.primaryInk },
         variant === 'quiet' && { backgroundColor: pressed ? color.line : color.sunken },
         variant === 'danger' && { backgroundColor: pressed ? color.dangerTint : color.surface, borderColor: color.danger },
@@ -152,7 +155,7 @@ export function IconButton({ icon, label, onPress, badge }: { icon: IconName; la
       <Icon name={icon} />
       {badge ? (
         <View style={styles.badgeDot}>
-          <Text variant="utility" tone="onPrimary">
+          <Text variant="utility" style={{ color: color.paper }}>
             {badge > 9 ? '9+' : badge}
           </Text>
         </View>
@@ -274,9 +277,11 @@ export type ScreenProps = PropsWithChildren<{
   edges?: ('top' | 'bottom')[];
   /** Leaves room for the floating tab bar. */
   tabbed?: boolean;
+  /** Content runs edge to edge; the screen's own blocks set their padding. */
+  bleed?: boolean;
 }>;
 
-export function Screen({ title, back, right, footer, children, onRefresh, scroll = true, edges = ['top', 'bottom'], tabbed }: ScreenProps) {
+export function Screen({ title, back, right, footer, children, onRefresh, scroll = true, edges = ['top', 'bottom'], tabbed, bleed }: ScreenProps) {
   const [refreshing, setRefreshing] = useState(false);
   const refresh = onRefresh
     ? async () => {
@@ -293,7 +298,7 @@ export function Screen({ title, back, right, footer, children, onRefresh, scroll
   const body = scroll ? (
     <ScrollView
       style={{ flex: 1 }}
-      contentContainerStyle={[styles.content, tabbed && styles.contentTabbed]}
+      contentContainerStyle={[styles.content, tabbed && styles.contentTabbed, bleed && styles.contentBleed]}
       keyboardShouldPersistTaps="handled"
       refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.primaryInk} /> : undefined}>
       {children}
@@ -400,6 +405,7 @@ export const styles = StyleSheet.create({
   },
   content: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[8], gap: space[5] },
   contentTabbed: { paddingBottom: 124 },
+  contentBleed: { paddingHorizontal: 0, paddingTop: 0 },
   footer: {
     paddingHorizontal: space[4],
     paddingTop: space[3],
@@ -442,7 +448,7 @@ export const styles = StyleSheet.create({
     height: 20,
     paddingHorizontal: 4,
     borderRadius: radius.pill,
-    backgroundColor: color.primary,
+    backgroundColor: color.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },

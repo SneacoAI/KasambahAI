@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
 import { isOverdue, type OccurrenceStatus, STATUS_LABEL } from '@/domain/chores';
@@ -29,19 +30,7 @@ export function useReducedMotion(): boolean {
   return reduced;
 }
 
-// --- The greeting and the ring: what every dashboard opens with ---------------------
-
-/** A hello by name, then the state of the day in one sentence. */
-export function Greeting({ hello, line }: { hello: string; line: string }) {
-  return (
-    <View accessible accessibilityRole="header" accessibilityLabel={`${hello} ${line}`}>
-      <Text variant="display">{hello}</Text>
-      <Text variant="display" tone="primary">
-        {line}
-      </Text>
-    </View>
-  );
-}
+// --- The hero and the ring: what every dashboard opens with ------------------------
 
 /** Eases a number toward its target over a short time; jumps straight there when motion is reduced. */
 function useEased(target: number, duration: number, skip: boolean): number {
@@ -66,31 +55,92 @@ function useEased(target: number, duration: number, skip: boolean): number {
 }
 
 /**
+ * The colour block a dashboard opens with: the household, a hello by name, the state of
+ * the day in one sentence, then the ring. It runs to the top edge of the screen.
+ */
+export function Hero({ eyebrow, hello, line, actions, children }: { eyebrow: string; hello: string; line: string; actions?: ReactNode; children?: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[parts.hero, { paddingTop: insets.top + space[4] }]}>
+      <View style={parts.heroTop}>
+        <Text variant="utility" style={{ color: color.onPrimary, flex: 1 }}>
+          {eyebrow}
+        </Text>
+        {actions}
+      </View>
+      <View accessible accessibilityRole="header" accessibilityLabel={`${hello} ${line}`}>
+        <Text variant="display" style={{ color: color.onPrimary, fontFamily: theme.fonts.displayMedium }}>
+          {hello}
+        </Text>
+        <Text variant="display" style={{ color: color.onPrimary }}>
+          {line}
+        </Text>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+const BURST = [color.chores, color.expenses, color.pantry, color.kids, color.paper, color.chores, color.expenses, color.pantry, color.kids, color.paper];
+
+/** A single soft burst of the four household pastels when a day is finished. Plays once. */
+function Burst({ size }: { size: number }) {
+  const t = useEased(1, 1100, false);
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {BURST.map((tint, index) => {
+        const angle = (index / BURST.length) * Math.PI * 2 + 0.3;
+        const distance = size * 0.34 + t * size * 0.34;
+        const dot = 10 + (index % 3) * 3;
+        return (
+          <View
+            key={index}
+            style={{
+              position: 'absolute',
+              width: dot,
+              height: dot,
+              borderRadius: dot / 2,
+              backgroundColor: tint,
+              opacity: 1 - t,
+              left: size / 2 + Math.cos(angle) * distance - dot / 2,
+              top: size / 2 + Math.sin(angle) * distance - dot / 2,
+            }}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+/**
  * The day's progress as a ring that fills. The app's signature: one per dashboard.
  * The count is written inside it, so the ring is never the only way to read progress.
+ * When everything is done it closes, shows a tick and lets go of one small burst.
  */
-export function ProgressRing({ done, total, size = 124, caption = 'today' }: { done: number; total: number; size?: number; caption?: string }) {
-  const stroke = 12;
+export function ProgressRing({ done, total, size = 148, caption = 'today', onHero }: { done: number; total: number; size?: number; caption?: string; onHero?: boolean }) {
+  const stroke = Math.round(size * 0.1);
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
   const ratio = total > 0 ? Math.min(1, done / total) : 0;
+  const complete = total > 0 && done >= total;
   const reduced = useReducedMotion();
   const shown = useEased(ratio, 900, reduced);
   const offset = circumference * (1 - shown);
+  const ink = onHero ? color.onPrimary : color.ink;
   return (
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={`${done} of ${total} done ${caption}`}
+      accessibilityLabel={complete ? `All ${total} done ${caption}` : `${done} of ${total} done ${caption}`}
       accessibilityValue={{ min: 0, max: total, now: done }}
       style={{ width: size, height: size }}>
       <Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={color.sunken} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={onHero ? color.primaryPressed : color.sunken} strokeWidth={stroke} fill="none" />
         <Circle
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={color.primary}
+          stroke={onHero ? color.paper : color.primary}
           strokeWidth={stroke}
           strokeLinecap="round"
           fill="none"
@@ -99,23 +149,92 @@ export function ProgressRing({ done, total, size = 124, caption = 'today' }: { d
         />
       </Svg>
       <View style={[StyleSheet.absoluteFill, parts.ringCentre]}>
-        <Text variant="figure">
-          {done}/{total}
-        </Text>
-        <Text variant="small" tone="muted">
-          {caption}
+        {complete ? (
+          <Icon name="check-bold" size={Math.round(size * 0.3)} tint={ink} />
+        ) : (
+          <Text variant="figure" style={{ color: ink }}>
+            {done}/{total}
+          </Text>
+        )}
+        <Text variant="smallStrong" style={{ color: ink }}>
+          {complete ? 'all done' : caption}
         </Text>
       </View>
+      {complete && !reduced ? <Burst size={size} /> : null}
     </View>
   );
 }
 
-/** The ring beside the one thing that needs this person now. */
+/** The ring beside the one thing that needs this person now. Sits inside the hero. */
 export function DaySummary({ done, total, children }: { done: number; total: number; children: ReactNode }) {
   return (
     <View style={parts.summary}>
-      <ProgressRing done={done} total={total} />
-      <View style={{ flex: 1, minWidth: 140, gap: space[1] }}>{children}</View>
+      <ProgressRing done={done} total={total} onHero />
+      <View style={{ flex: 1, minWidth: 130, gap: space[2] }}>{children}</View>
+    </View>
+  );
+}
+
+/** One member of the household with their own small ring for today. */
+export function PersonRing({ name, done, total, onPress }: { name: string; done: number; total: number; onPress: () => void }) {
+  const size = 68;
+  const stroke = 5;
+  const r = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * r;
+  const ratio = total > 0 ? Math.min(1, done / total) : 0;
+  const reduced = useReducedMotion();
+  const shown = useEased(ratio, 900, reduced);
+  const state = total === 0 ? 'nothing today' : done >= total ? 'all done' : `${done} of ${total} done`;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${name}, ${state}`}
+      onPress={onPress}
+      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [parts.person, pressed && { transform: [{ scale: 0.96 }] }, focused && core.focus]}>
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width={size} height={size} style={[StyleSheet.absoluteFill, { transform: [{ rotate: '-90deg' }] }]}>
+          <Circle cx={size / 2} cy={size / 2} r={r} stroke={color.sunken} strokeWidth={stroke} fill="none" />
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            stroke={done >= total && total > 0 ? color.success : color.primaryInk}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            fill="none"
+            strokeDasharray={`${circumference} ${circumference}`}
+            strokeDashoffset={circumference * (1 - shown)}
+          />
+        </Svg>
+        <Initials name={name} size={size - 16} />
+      </View>
+      <Text variant="smallStrong" numberOfLines={1} center>
+        {name}
+      </Text>
+      <Text variant="small" tone="muted" center>
+        {total === 0 ? 'Free today' : done >= total ? 'All done' : `${done}/${total}`}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** The moment after something went through: big, plain, and true only once the server confirmed it. */
+export function SuccessMoment({ tone, icon, title, body }: { tone: 'done' | 'waiting'; icon: IconName; title: string; body: string }) {
+  const reduced = useReducedMotion();
+  const t = useEased(1, 500, reduced);
+  const tint = tone === 'done' ? color.successTint : color.waitingTint;
+  const ink = tone === 'done' ? color.success : color.waiting;
+  return (
+    <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[parts.moment, { backgroundColor: tint }]}>
+      <View style={[parts.momentIcon, { backgroundColor: ink, transform: [{ scale: 0.6 + 0.4 * t }], opacity: t }]}>
+        <Icon name={icon} size={30} tint={color.paper} />
+      </View>
+      <Text variant="heading" center style={{ color: ink }}>
+        {title}
+      </Text>
+      <Text variant="body" center style={{ color: ink }}>
+        {body}
+      </Text>
     </View>
   );
 }
@@ -355,8 +474,20 @@ export function Initials({ name, size = tap.min }: { name: string | null | undef
 }
 
 const parts = StyleSheet.create({
+  hero: {
+    backgroundColor: color.primary,
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
+    paddingHorizontal: space[5],
+    paddingBottom: space[6],
+    gap: space[4],
+  },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: tap.min },
   ringCentre: { alignItems: 'center', justifyContent: 'center' },
   summary: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[5] },
+  person: { width: 84, alignItems: 'center', gap: 2, borderRadius: radius.md },
+  moment: { borderRadius: radius.lg, paddingVertical: space[8], paddingHorizontal: space[5], alignItems: 'center', gap: space[2] },
+  momentIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: space[2] },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

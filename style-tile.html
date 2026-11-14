@@ -61,6 +61,10 @@
   .badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: var(--radius-pill); font: 700 var(--size-utility)/1.35 var(--font-body); }
 
   .hello { display: grid; gap: 2px; }
+  .hero { background: var(--color-primary); color: var(--color-on-primary); border-radius: var(--radius-lg); padding: var(--space-5); display: grid; gap: var(--space-4); }
+  .hero .t-display.soft { font-weight: 500; }
+  .hero .ring .bg { stroke: var(--color-primary-pressed); } .hero .ring .fg { stroke: var(--color-paper); }
+  .btn.dark { background: var(--color-ink); color: var(--color-paper); min-height: var(--tap-min); }
   .summary { display: flex; align-items: center; gap: var(--space-5); }
   .ring { width: 124px; height: 124px; position: relative; flex: none; }
   .ring svg { transform: rotate(-90deg); }
@@ -193,18 +197,21 @@
     <section class="col" aria-label="Patterns">
       <div class="zone">4 Patterns</div>
       <div class="card">
-        <div class="meta"><span>Signature · the day ring</span><code>one per dashboard</code></div>
-        <div class="summary">
-          <div class="ring">
-            <svg width="124" height="124" viewBox="0 0 124 124" aria-hidden="true">
-              <circle cx="62" cy="62" r="56" fill="none" style="stroke: var(--color-sunken)" stroke-width="12"/>
-              <circle class="fg" cx="62" cy="62" r="56" fill="none" style="stroke: var(--color-primary)" stroke-width="12" stroke-linecap="round"/>
-            </svg>
-            <div><span class="t-figure">2/3</span><span class="t-small">today</span></div>
+        <div class="meta"><span>Signature · the colour block and day ring</span><code>one per dashboard</code></div>
+        <div class="hero">
+          <div class="hello"><p class="t-display soft">Good evening, Carmen.</p><p class="t-display">Two of three done.</p></div>
+          <div class="summary">
+            <div class="ring">
+              <svg width="124" height="124" viewBox="0 0 124 124" aria-hidden="true">
+                <circle class="bg" cx="62" cy="62" r="56" fill="none" stroke-width="12"/>
+                <circle class="fg" cx="62" cy="62" r="56" fill="none" stroke-width="12" stroke-linecap="round"/>
+              </svg>
+              <div><span class="t-figure">2/3</span><span style="font: 700 var(--size-small)/1.4 var(--font-body)">today</span></div>
+            </div>
+            <div style="display: grid; gap: var(--space-2)"><p style="font-weight: 700">1 chore is waiting for your review</p><button class="btn dark">Review now</button></div>
           </div>
-          <div><p class="t-title" style="font-size: var(--size-body)">1 chore is waiting for your review</p><p class="t-body accent" style="font-weight: 700">→ Review now</p></div>
         </div>
-        <p class="where">Fills when the screen opens. The count is written inside, so the ring is never the only way to read it.</p>
+        <p class="where">Runs to the top edge of the screen. The ring fills on opening; when the day is finished it closes, shows a tick and lets go of one small burst of the four pastels. Each helper also gets a small ring of their own.</p>
       </div>
       <div class="card">
         <div class="meta"><span>The day, morning to night</span><code>state in words</code></div>

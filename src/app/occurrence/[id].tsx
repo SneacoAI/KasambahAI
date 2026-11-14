@@ -13,7 +13,7 @@ import { asApiError, fetchOccurrenceDetail, type Member, type OccurrenceDetail }
 import { useMember } from '@/lib/session';
 import { color, theme } from '@/theme';
 import { Banner, Card, ErrorState, LoadingRows, Screen, SectionLabel, Text } from '@/ui/core';
-import { choreMeta, PhotoStrip, PrivatePhoto, StatusBadge } from '@/ui/parts';
+import { choreMeta, PhotoStrip, PrivatePhoto, StatusBadge, SuccessMoment } from '@/ui/parts';
 
 const { space } = theme;
 
@@ -42,8 +42,10 @@ function Layout({ detail, forOwner, assigneeName, actions, footer }: { detail: O
         </Text>
       </View>
 
-      {o.status === 'needs_review' && !forOwner ? <Banner tone="waiting" message="Sent. Waiting for the owner to review it. You do not need to do anything now." /> : null}
-      {o.status === 'completed' && !forOwner ? <Banner tone="done" message={`Done${o.completed_at ? ` ${when(o.completed_at)}` : ''}. Salamat.`} /> : null}
+      {o.status === 'needs_review' && !forOwner ? (
+        <SuccessMoment tone="waiting" icon="send-check" title="Naipadala na." body="Sent. The owner will review it; you do not need to do anything now." />
+      ) : null}
+      {o.status === 'completed' && !forOwner ? <SuccessMoment tone="done" icon="check-bold" title="Tapos na. Salamat!" body={o.completed_at ? `Done ${when(o.completed_at).replace(/^[A-Z]/, (c) => c.toLowerCase())}.` : 'Done.'} /> : null}
       {o.status === 'redo_requested' ? <Banner message={`Redo requested: ${o.redo_reason || latestRedo?.comment || 'see the owner’s note.'}`} /> : null}
       {o.status === 'skipped' ? <Banner tone="info" message={`Skipped${o.skip_reason ? `: ${o.skip_reason}` : '.'} It is not counted as done or late.`} /> : null}
       {openIssue ? (

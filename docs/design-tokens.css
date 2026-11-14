@@ -68,8 +68,8 @@
   --font-body: "Hanken Grotesk";
 
   /* Sizes. The greeting is the loudest thing on a screen; labels are quiet and sentence case. */
-  --size-display: 32px;   /* the greeting and its one-line summary */
-  --size-figure: 34px;    /* the number inside the progress ring, countdowns */
+  --size-display: 36px;   /* the greeting and its one-line summary */
+  --size-figure: 44px;    /* the number inside the progress ring, countdowns */
   --size-heading: 26px;   /* screen titles */
   --size-title: 18px;     /* card and sheet titles */
   --size-body: 16px;      /* reading text; never smaller for sentences */
