@@ -13,6 +13,7 @@ Every reference has a limited role. A reference never replaces the brief and nev
 |---|---|---|---|---|
 | Pastel module tiles | Client (instruction of 13 Nov 2026) | Explicitly requested | Hues tuned until every text pair passes 4.5:1 | `tests/domain/tokens.test.ts` |
 | Cream page and burgundy actions | Owner (reaction to the style tile, 13 Nov 2026) | Not preserved: replaced by a pure white page and light aquamarine actions | Aquamarine carries deep teal text; a deepened version is used for thin marks | Style tile, `tests/domain/tokens.test.ts`, `docs/DECISIONS.md` ADR-020 |
+| Calendar-leaf header (REF-002 mechanism) | Owner (direction choice, 13 Nov 2026) | Not preserved: retired with the Kalendaryo direction | Replaced by a greeting and a progress ring, both drawn for this project | `direction-board.html`, style tile, ADR-021 |
 | Rounded cards | Client | Explicitly requested | Three fixed radii; hairline instead of shadow | Style tile |
 | Bottom tab navigation and tab names | Client, `docs/UX.md` | Explicitly requested and specified | A tab appears only when its module works | Running app |
 | Hero photograph and serif greeting | — | Not preserved | Replaced by the calendar leaf header | Style tile, originality gate |

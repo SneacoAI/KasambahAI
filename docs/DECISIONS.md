@@ -24,5 +24,6 @@ Revision 2, 8 October 2026. Selected design defaults are not implemented facts.
 | ADR-018 | PHP 5,000 offer retains expanded basics | Price reduced by user on 10 October 2026; scope unchanged; no invented schedule/support |
 | ADR-019 | Shared definitions for all dashboard counters | Reference samples inconsistent; production data/query is authoritative |
 | ADR-020 | Pure white page and light aquamarine actions | Owner decision on reviewing the style tile, 13 November 2026. Supersedes the cream/burgundy wording in CR-12, M12 and UX.md; pastel module tiles, rounded cards and tab navigation are unchanged. Values and contrast evidence: `docs/design-tokens.css`, `tests/domain/tokens.test.ts` |
+| ADR-021 | Visual direction "Agos" replaces "Kalendaryo" | Owner rejected the first build as flat and dated, then chose Agos from three sketches (13 November 2026). Greeting, day ring, day timeline, borderless tinted surfaces, floating menu; Bricolage Grotesque replaces Encode Sans Condensed. Function, data and permissions unchanged. Evidence: `direction-board.html`, `style-tile.html`, `docs/project-brief.md` |
 
 Record replacement rationale, migration impact, affected specs and evidence when changing decisions. No legal rates, exact package versions, native distribution commitment or delivery deadline is established here.

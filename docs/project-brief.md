@@ -4,7 +4,7 @@ Design brief for the mobile app. Product scope lives in `MVP.md`, `UX.md` and `R
 
 ## Workflow status
 
-**Current stage:** direction (reopened 13 November 2026 after the owner rejected the built look; function of slice 1A is unchanged)
+**Current stage:** build (slice 1A rebuilt in direction "Agos", 14 November 2026)
 **Stage state:** slice 1A built and walked through in a browser against the local stack on 13 November 2026. Expenses, pantry, Kids and reminders are not built.
 **Last confirmed:** 13 November 2026. The owner of this project gave the direction in writing ("follow the reference's warm cream background, burgundy actions, pastel module tiles, rounded cards and mobile navigation") and asked for work to continue without approval stops.
 **Open decisions:** see "Assumptions made without asking" below. The style tile was reviewed and approved by the owner on 13 November 2026 after two palette changes (ADR-020).
@@ -289,6 +289,21 @@ Swap test: the plan for a different household product — a tenant rent tracker 
 
 Ban-list check: no hero image, no bento, no gradient, no glass, no shadowed cards, no icons in circles, no stat row, no fade-up motion. The cream-plus-serif cluster is avoided by using no serif at all. Removed before build: a progress ring on Home (a bar says the same with less ink), and module-tile icons larger than their labels.
 
+## Direction change: Agos (13–14 November 2026)
+
+The owner rejected the first build ("lacks emotion, very straight forward, not engaging by design, not up to date") and chose **Agos** from three sketches. Where this section and the Direction, Tokens or wireframe sections above disagree, this section wins; the earlier text is kept as the record of what was tried.
+
+- **Grammar:** structure = one column, generous air; lineage = current consumer apps for daily routines; material = soft tinted surfaces on white, no outlines, no shadows; atmosphere = calm; motion = one filling ring.
+- **Signature:** the day ring. It fills when a dashboard opens and carries the count inside it. One per dashboard.
+- **Opening:** a greeting by name ("Good evening, Carmen." / "Magandang gabi, Lorna.") and the state of the day in one sentence in the deep accent ("Two of three done.").
+- **The day as a flow:** today's chores sit on a rail, morning to night. Filled dot = done, ringed dot = where the day is now, red ring = late. The state is always written out as well.
+- **Type:** Bricolage Grotesque 700 for the greeting, headings and figures; Hanken Grotesk for everything else. Labels are 13px bold sentence case. Both faces contain ₱ (checked with fontTools).
+- **Shape:** radii 10 / 18 / 28 / pill; buttons and chips are pills; the owner's tabs are one floating dark pill (Home, Chores, Helpers).
+- **Removed:** the calendar leaf, condensed capital labels, hairline card borders, lettered chore tiles, the module tiles on Home (the menu already goes there; they return with Expenses, Pantry and Kids).
+- **Trade-off accepted:** Agos is the least distinctive of the three sketches. The swap test is weaker than before: a habit tracker could wear this. What stays specific is the content: who, by when, photo proof, review, Taglish voice.
+
+Checked 14 November 2026 at 375×812 in the in-app browser on the local stack: welcome, owner Home (with and without late work), Chores (Today rail with late items), Helpers tab, add-chore form, helper My tasks. Typecheck, lint and 66 domain/token tests pass. Not re-walked after the restyle: chore detail with photo sending, review sheets, QR invite, inbox, account (their logic is unchanged; only shared styles changed). Not checked: real devices, 320px, large text.
+
 ## Verification
 
 Filled after the build. See the table at the end of this file.
@@ -314,6 +329,7 @@ Filled after the build. See the table at the end of this file.
 | 2026-11-13 | Nothing yet (request to build) | "Follow the reference's warm cream background, burgundy actions, pastel module tiles, rounded cards and mobile navigation." | Treated as fixed inputs, not free choices | Here |
 | 2026-11-13 | Style tile v1 (cream, burgundy) | "i want it to be blue side and the background pure white" | Page and cards set to #FFFFFF, action colour to blue #1648B0, neutrals cooled; token renamed burgundy → primary | Here (first mention of white/blue; not yet a standing preference) |
 | 2026-11-13 | Style tile v2 (deep blue) | "light blue aquamarine ish is it possible but still visible" | Action fill set to #4CC9D6 with deep teal text; added primary-ink #0B6B7A for numerals, links and lines so they stay readable | Here |
+| 2026-11-13 | Three direction sketches (`direction-board.html`): Tahanan (warm, illustrated), Karatula (loud signboard), Agos (calm, airy) | Chose "C · Agos" over the recommended Tahanan | Rebuilt tokens, shared parts and dashboards in Agos: greeting by name with a one-sentence day summary, animated progress ring, day timeline on a rail, borderless tinted cards, pill buttons, floating menu. Calendar leaf retired | Here (positive: calm, airy and current beats warm-illustrated and loud; wants the app to feel like a modern consumer app) |
 | 2026-11-13 | Built slice 1A screens (Home, chores, helper tasks) | "it lacks emotion, very straight forward, not engaging by design, not up to date application." | Direction reopened. The build was the Kalendaryo idea at half strength: white cards, hairlines, initials, no imagery, no motion, no greeting. Three new directions sketched in `direction-board.html` (Tahanan, Karatula, Agos) for the owner to pick | Here (first statement that plain and utilitarian is not wanted; candidate preference: warmth and visible personality) |
 | 2026-11-13 | Style tile v3 (light aquamarine on white) | "k lets do it" | Approved; screens built on these tokens | Here (positive: accepted the paired light fill and deep text) |
 | 2026-11-13 | — | "Use synthetic names and assets. Do not copy the reference's portraits." | No reference imagery in the app; initials and lettered tiles | Here |

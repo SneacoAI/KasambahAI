@@ -36,3 +36,4 @@
 - Style tile reviewed by the owner: palette changed to a pure white page and light aquamarine actions (ADR-020). Token `burgundy` renamed `primary`; added `primary-ink` for text and thin marks. Icons regenerated. 66 domain/token tests, typecheck and lint pass.
 - Built the slice 1A screens (accounts, QR joining, chores, helper dashboard, Helpers, inbox, account) on Expo Router. The app now runs.
 - Walked one owner-and-helper journey in a browser on the local stack, including a forced photo-upload failure and retry, a redo and an approval. Fixed four issues found: unnamed filter chips, a stale field error on the chore form, redundant upload-failure wording, and the owner's row label for review.
+- Owner rejected the first look as flat and dated and chose direction "Agos" from three sketches (ADR-021). Rebuilt tokens, shared components, dashboards, welcome screen and style tile; Helpers became an owner tab; Home now calls out open work from earlier days.

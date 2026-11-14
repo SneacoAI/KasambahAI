@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
-import { isDueToday } from '@/domain/chores';
+import { isDueToday, isUnresolved } from '@/domain/chores';
 import { formatInstantTime, instantLocalDate, relativeDay } from '@/domain/dates';
 import { greeting, ownerDayLine } from '@/domain/greeting';
 import { useMembers, useOccurrences, useRefreshHousehold } from '@/features/chores/data';
@@ -32,6 +32,8 @@ export default function OwnerHome() {
   // The day, morning to night. The first chore still open is where the day is now.
   const day = useMemo(() => (occurrences.data ?? []).filter((o) => isDueToday(o, today)).sort((a, b) => a.due_at.localeCompare(b.due_at)), [occurrences.data, today]);
   const nowId = day.find((o) => o.status !== 'completed')?.id;
+  // Open work from earlier days is not part of today's count, so it is called out on its own.
+  const earlier = (occurrences.data ?? []).filter((o) => o.local_date < today && isUnresolved(o.status)).length;
   const open = (o: Occurrence) => router.push({ pathname: '/occurrence/[id]', params: { id: o.id } });
   const lines = (activity.data ?? [])
     .map((e) => ({ e, text: describeActivity(e, e.actor_membership_id ? (members.byId.get(e.actor_membership_id)?.display_name ?? null) : null) }))
@@ -95,6 +97,17 @@ export default function OwnerHome() {
           title="Add your first helper"
           detail="Show a QR code. They scan it, verify their number and join."
           onPress={() => router.push('/invite')}
+        />
+      ) : null}
+
+      {earlier > 0 ? (
+        <LinkRow
+          icon="clock-alert-outline"
+          tint={color.waitingTint}
+          ink={color.waiting}
+          title={`${plural(earlier, 'chore is', 'chores are')} still open from earlier days`}
+          detail="Late work stays in view until it is done or you skip it."
+          onPress={() => router.push({ pathname: '/chores', params: { filter: 'today' } })}
         />
       ) : null}
 

@@ -8,6 +8,7 @@ Session ended at a usage limit, mid-slice 1A. The backend for accounts, QR joini
 
 ## Next steps, in order
 
+0. The look was rebuilt on 14 November 2026 in direction "Agos" after the owner rejected the first build (ADR-021; details in `docs/project-brief.md`, section "Direction change: Agos"). Chore detail, review sheets, QR invite, inbox and account inherit the new shared styles but were not re-walked after the restyle. Helpers is now an owner tab; the QR screen is `/invite`.
 1. Slice 1A is built and was walked through in a browser on 13 November 2026 (owner sign-in, household, QR invite, helper join, chore, photo with a forced upload failure and retry, redo, approval, access off and on). Evidence and gaps: Verification table in `docs/project-brief.md`.
 2. Not yet exercised: anything that needs a real phone (QR camera scan, camera capture, permission refusal, push), the expired-QR screen, skip/restore/reassign/report-a-problem sheets, inbox and account edit. Run these on a device with Expo Go or a dev build.
 3. Known gaps in the slice: reminders/outbox and push are not built; orphaned pending uploads are not cleaned up; an unused QR code is not revoked when the owner leaves the invite screen (it expires in 10 minutes; five may be open at once); strings are not centralised; the chore form does not move focus to the first invalid field.
