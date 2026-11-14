@@ -687,3 +687,158 @@ export const removeShoppingLine = (line: Pick<ShoppingLine, 'id' | 'row_version'
 
 export type PantrySummary = { items: number; low_stock: number; shopping_open: number };
 export const fetchPantrySummary = (workspaceId: string) => rpc<PantrySummary>('pantry_summary', { p_workspace: workspaceId });
+
+// --- kids ---------------------------------------------------------------------------------
+
+export type Child = { id: string; name: string; grade: string | null; school: string | null; row_version: number };
+/** Owner only: the server returns nothing to helpers. */
+export const listChildren = (workspaceId: string) =>
+  rows<Child[]>(supabase.from('children').select('id, name, grade, school, row_version').eq('workspace_id', workspaceId).is('archived_at', null).order('created_at'));
+
+export const saveChild = (workspaceId: string, input: { name: string; grade: string; school: string }, existing?: Pick<Child, 'id' | 'row_version'>) =>
+  rpc<{ child_id: string; row_version: number }>('save_child', {
+    p_workspace: workspaceId,
+    p_child: existing?.id ?? null,
+    p_expected_version: existing?.row_version ?? null,
+    p_name: input.name,
+    p_grade: input.grade || null,
+    p_school: input.school || null,
+  });
+export const archiveChild = (child: Pick<Child, 'id' | 'row_version'>) => rpc<{ archived: boolean }>('archive_child', { p_child: child.id, p_expected_version: child.row_version });
+
+export type ChildTab = 'school' | 'meals' | 'medicine' | 'notes';
+export type ChildRecord = {
+  id: string;
+  child_id: string;
+  tab: ChildTab;
+  title: string;
+  body: string;
+  time_of_day: string | null;
+  row_version: number;
+  updated_at: string;
+  /** Membership ids this record is shared with. Empty for a helper's own view. */
+  shared: string[];
+};
+const RECORD_COLUMNS = 'id, child_id, tab, title, body, time_of_day, row_version, updated_at, child_record_shares(membership_id)';
+const asRecord = (row: any): ChildRecord => ({ ...row, shared: (row.child_record_shares ?? []).map((s: any) => s.membership_id) });
+
+/** Owner: every record of a child. */
+export async function listChildRecords(childId: string): Promise<ChildRecord[]> {
+  const data = await rows<any[]>(supabase.from('child_records').select(RECORD_COLUMNS).eq('child_id', childId).is('archived_at', null).order('created_at', { ascending: false }));
+  return data.map(asRecord);
+}
+/** Helper: only what the owner explicitly shared with them. */
+export async function listSharedChildRecords(workspaceId: string): Promise<ChildRecord[]> {
+  const data = await rows<any[]>(supabase.from('child_records').select(RECORD_COLUMNS).eq('workspace_id', workspaceId).is('archived_at', null).order('updated_at', { ascending: false }).limit(50));
+  return data.map(asRecord);
+}
+
+export const saveChildRecord = (childId: string, input: { tab: ChildTab; title: string; body: string; time: string | null; sharedWith: string[] }, existing?: Pick<ChildRecord, 'id' | 'row_version'>) =>
+  rpc<{ record_id: string; row_version: number }>('save_child_record', {
+    p_child: childId,
+    p_record: existing?.id ?? null,
+    p_expected_version: existing?.row_version ?? null,
+    p_tab: input.tab,
+    p_title: input.title,
+    p_body: input.body,
+    p_time: input.time,
+    p_shared_with: input.sharedWith,
+  });
+export const archiveChildRecord = (record: Pick<ChildRecord, 'id' | 'row_version'>) =>
+  rpc<{ archived: boolean }>('archive_child_record', { p_record: record.id, p_expected_version: record.row_version });
+
+export type ChildEventKind = 'activity' | 'school' | 'meal' | 'medicine';
+export type ChildSeries = {
+  id: string;
+  child_id: string;
+  kind: ChildEventKind;
+  title: string;
+  instructions: string;
+  recurrence: 'once' | 'daily' | 'weekly';
+  once_date: string | null;
+  weekdays: number[] | null;
+  start_time: string;
+  assignee_membership_id: string | null;
+  linked_record_id: string | null;
+  row_version: number;
+};
+export const fetchChildSeries = (seriesId: string) =>
+  rows<ChildSeries | null>(
+    supabase
+      .from('child_event_series')
+      .select('id, child_id, kind, title, instructions, recurrence, once_date, weekdays, start_time, assignee_membership_id, linked_record_id, row_version')
+      .eq('id', seriesId)
+      .is('archived_at', null)
+      .maybeSingle(),
+  );
+
+export type ChildOccurrence = {
+  id: string;
+  series_id: string;
+  child_id: string;
+  local_date: string;
+  start_time: string;
+  starts_at: string;
+  child_name: string;
+  kind: ChildEventKind;
+  title: string;
+  instructions: string;
+  assignee_membership_id: string | null;
+  status: 'scheduled' | 'done' | 'acknowledged' | 'cancelled';
+  completed_at: string | null;
+  note: string;
+  row_version: number;
+};
+const CHILD_OCCURRENCE_COLUMNS = 'id, series_id, child_id, local_date, start_time, starts_at, child_name, kind, title, instructions, assignee_membership_id, status, completed_at, note, row_version';
+
+/** Owner: the household's Kids timeline. Helper: only events assigned to them. */
+export const listChildOccurrences = (workspaceId: string, from: string, to: string) =>
+  rows<ChildOccurrence[]>(
+    supabase
+      .from('child_event_occurrences')
+      .select(CHILD_OCCURRENCE_COLUMNS)
+      .eq('workspace_id', workspaceId)
+      .neq('status', 'cancelled')
+      .gte('local_date', from)
+      .lte('local_date', to)
+      .order('starts_at')
+      .limit(400),
+  );
+export const fetchChildOccurrence = (id: string) =>
+  rows<ChildOccurrence | null>(supabase.from('child_event_occurrences').select(CHILD_OCCURRENCE_COLUMNS).eq('id', id).maybeSingle());
+
+export type ChildEventInput = {
+  kind: ChildEventKind;
+  title: string;
+  instructions: string;
+  recurrence: 'once' | 'daily' | 'weekly';
+  onceDate: string | null;
+  weekdays: number[] | null;
+  time: string;
+  assignee: string | null;
+};
+export const saveChildEvent = (childId: string, input: ChildEventInput, idempotencyKey: string, existing?: Pick<ChildSeries, 'id' | 'row_version' | 'linked_record_id'>) =>
+  rpc<{ series_id: string; row_version: number }>('save_child_event', {
+    p_child: childId,
+    p_series: existing?.id ?? null,
+    p_expected_version: existing?.row_version ?? null,
+    p_kind: input.kind,
+    p_title: input.title,
+    p_instructions: input.instructions,
+    p_recurrence: input.recurrence,
+    p_once_date: input.recurrence === 'once' ? input.onceDate : null,
+    p_weekdays: input.recurrence === 'weekly' ? input.weekdays : null,
+    p_time: input.time,
+    p_assignee: input.assignee,
+    p_linked_record: existing?.linked_record_id ?? null,
+    p_idempotency_key: idempotencyKey,
+  });
+export const archiveChildEvent = (series: Pick<ChildSeries, 'id' | 'row_version'>) =>
+  rpc<{ archived: boolean }>('archive_child_event', { p_series: series.id, p_expected_version: series.row_version });
+export const completeChildEvent = (occurrence: Pick<ChildOccurrence, 'id' | 'row_version'>, note: string) =>
+  rpc<{ status: ChildOccurrence['status']; row_version: number }>('complete_child_event', { p_occurrence: occurrence.id, p_expected_version: occurrence.row_version, p_note: note });
+export const reopenChildEvent = (occurrence: Pick<ChildOccurrence, 'id' | 'row_version'>, reason: string) =>
+  rpc<{ status: string }>('reopen_child_event', { p_occurrence: occurrence.id, p_expected_version: occurrence.row_version, p_reason: reason });
+
+export type KidsSummary = { children: number; events_today: number; events_open_today: number };
+export const fetchKidsSummary = (workspaceId: string) => rpc<KidsSummary>('kids_summary', { p_workspace: workspaceId });

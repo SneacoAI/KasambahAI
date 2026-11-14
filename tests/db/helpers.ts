@@ -44,7 +44,12 @@ export async function signIn(key: PersonKey): Promise<SupabaseClient> {
   if (cached) return cached;
   const client = anonClient();
   const person = PEOPLE[key];
-  const sent = await client.auth.signInWithOtp({ phone: person.phone });
+  // The local auth server allows one code request per number per second; wait and retry.
+  let sent = await client.auth.signInWithOtp({ phone: person.phone });
+  for (let attempt = 0; sent.error && /security purposes|rate limit/i.test(sent.error.message) && attempt < 6; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 1300));
+    sent = await client.auth.signInWithOtp({ phone: person.phone });
+  }
   if (sent.error) throw new Error(`OTP request failed for ${key}: ${sent.error.message}`);
   const verified = await client.auth.verifyOtp({ phone: person.phone, token: person.otp, type: 'sms' });
   if (verified.error || !verified.data.session) throw new Error(`OTP verify failed for ${key}: ${verified.error?.message}`);
