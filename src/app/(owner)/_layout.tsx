@@ -12,6 +12,7 @@ export default function OwnerTabs() {
         <Tabs.Screen name="home" options={{ title: 'Home' }} />
         <Tabs.Screen name="chores" options={{ title: 'Chores' }} />
         <Tabs.Screen name="expenses" options={{ title: 'Expenses' }} />
+        <Tabs.Screen name="pantry" options={{ title: 'Pantry' }} />
       </Tabs>
     </MemberGate>
   );

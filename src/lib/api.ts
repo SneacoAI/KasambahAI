@@ -1,5 +1,6 @@
 import type { OccurrenceStatus } from '@/domain/chores';
 import type { ExpenseCategory, ExpenseStatus } from '@/domain/money';
+import type { PantryCategory, Unit } from '@/domain/quantity';
 import { toAppError, type AppError } from '@/domain/errors';
 
 import { supabase } from './supabase';
@@ -555,3 +556,134 @@ export type ExpenseSummary = {
   weeks: { start: string; end: string; total: string }[];
 };
 export const fetchExpenseSummary = (workspaceId: string) => rpc<ExpenseSummary>('expense_summary', { p_workspace: workspaceId });
+
+// --- pantry and shopping ---------------------------------------------------------------
+
+/** Quantities travel as text ("0.500") so nothing rounds them on the way. */
+export type PantryItem = {
+  id: string;
+  name: string;
+  category: PantryCategory;
+  unit: Unit;
+  quantity: string;
+  low_threshold: string;
+  row_version: number;
+  updated_at: string;
+};
+const ITEM_COLUMNS = 'id, name, category, unit, quantity::text, low_threshold::text, row_version, updated_at';
+
+/** The server decides what comes back: every item for the owner, only shared ones for a helper. */
+export const listPantryItems = (workspaceId: string) =>
+  rows<PantryItem[]>(supabase.from('pantry_items').select(ITEM_COLUMNS).eq('workspace_id', workspaceId).is('archived_at', null).order('name').limit(500));
+
+export const fetchPantryItem = (itemId: string) =>
+  rows<PantryItem | null>(supabase.from('pantry_items').select(ITEM_COLUMNS).eq('id', itemId).is('archived_at', null).maybeSingle());
+
+export type PantryAdjustment = { id: string; quantity_before: string; quantity_after: string; reason: 'initial' | 'used' | 'restock' | 'correction' | 'spoiled'; note: string; actor_membership_id: string; created_at: string };
+export const listPantryAdjustments = (itemId: string) =>
+  rows<PantryAdjustment[]>(
+    supabase
+      .from('pantry_adjustments')
+      .select('id, quantity_before::text, quantity_after::text, reason, note, actor_membership_id, created_at')
+      .eq('item_id', itemId)
+      .order('created_at', { ascending: false })
+      .limit(30),
+  );
+
+export type PantryGrant = { id: string; membership_id: string; item_id: string | null; category: PantryCategory | null; can_update: boolean };
+/** Owner: every grant in the household. Helper: only their own. */
+export const listPantryGrants = (workspaceId: string) =>
+  rows<PantryGrant[]>(supabase.from('pantry_grants').select('id, membership_id, item_id, category, can_update').eq('workspace_id', workspaceId));
+
+export type PantryItemInput = { name: string; category: PantryCategory; unit: Unit; quantity: string; lowThreshold: string };
+export const savePantryItem = (workspaceId: string, input: PantryItemInput, idempotencyKey: string, existing?: Pick<PantryItem, 'id' | 'row_version'>) =>
+  rpc<{ item_id: string; row_version: number }>('save_pantry_item', {
+    p_workspace: workspaceId,
+    p_item: existing?.id ?? null,
+    p_expected_version: existing?.row_version ?? null,
+    p_name: input.name,
+    p_category: input.category,
+    p_unit: input.unit,
+    p_quantity: input.quantity,
+    p_low_threshold: input.lowThreshold,
+    p_idempotency_key: idempotencyKey,
+  });
+
+export type AdjustReason = 'used' | 'restock' | 'correction' | 'spoiled';
+export const adjustPantryItem = (item: Pick<PantryItem, 'id' | 'row_version'>, newQuantity: string, reason: AdjustReason, note: string, idempotencyKey: string) =>
+  rpc<{ quantity: string; row_version: number }>('adjust_pantry_item', {
+    p_item: item.id,
+    p_expected_version: item.row_version,
+    p_new_quantity: newQuantity,
+    p_reason: reason,
+    p_note: note,
+    p_idempotency_key: idempotencyKey,
+  });
+
+export const archivePantryItem = (item: Pick<PantryItem, 'id' | 'row_version'>) =>
+  rpc<{ archived: boolean }>('archive_pantry_item', { p_item: item.id, p_expected_version: item.row_version });
+
+export const setPantryGrant = (workspaceId: string, membershipId: string, target: { itemId: string } | { category: PantryCategory }, access: 'none' | 'view' | 'update') =>
+  rpc<{ granted: boolean; can_update: boolean }>('set_pantry_grant', {
+    p_workspace: workspaceId,
+    p_membership: membershipId,
+    p_item: 'itemId' in target ? target.itemId : null,
+    p_category: 'category' in target ? target.category : null,
+    p_can_update: access === 'update',
+    p_granted: access !== 'none',
+  });
+
+export type ShoppingLine = {
+  id: string;
+  pantry_item_id: string | null;
+  label: string;
+  requested_quantity: string | null;
+  unit: string | null;
+  assigned_membership_id: string | null;
+  note: string;
+  status: 'open' | 'purchased' | 'removed';
+  purchased_quantity: string | null;
+  purchased_at: string | null;
+  restocked: boolean;
+  row_version: number;
+  created_by_membership: string;
+  created_at: string;
+};
+export const listShoppingLines = (workspaceId: string) =>
+  rows<ShoppingLine[]>(
+    supabase
+      .from('shopping_lines')
+      .select('id, pantry_item_id, label, requested_quantity::text, unit, assigned_membership_id, note, status, purchased_quantity::text, purchased_at, restocked, row_version, created_by_membership, created_at')
+      .eq('workspace_id', workspaceId)
+      .in('status', ['open', 'purchased'])
+      .order('created_at', { ascending: false })
+      .limit(150),
+  );
+
+export const saveShoppingLine = (workspaceId: string, input: { itemId: string | null; label: string; quantity: string | null; assignee: string | null; note: string }, existing?: Pick<ShoppingLine, 'id' | 'row_version'>) =>
+  rpc<{ line_id: string; existing: boolean }>('save_shopping_line', {
+    p_workspace: workspaceId,
+    p_line: existing?.id ?? null,
+    p_expected_version: existing?.row_version ?? null,
+    p_item: input.itemId,
+    p_label: input.label,
+    p_quantity: input.quantity,
+    p_unit: null,
+    p_assignee: input.assignee,
+    p_note: input.note,
+  });
+
+export const purchaseShoppingLine = (line: Pick<ShoppingLine, 'id' | 'row_version'>, quantity: string, restock: boolean, idempotencyKey: string) =>
+  rpc<{ status: string; restocked: boolean }>('purchase_shopping_line', {
+    p_line: line.id,
+    p_expected_version: line.row_version,
+    p_quantity: quantity,
+    p_restock: restock,
+    p_idempotency_key: idempotencyKey,
+  });
+
+export const removeShoppingLine = (line: Pick<ShoppingLine, 'id' | 'row_version'>) =>
+  rpc<{ status: string }>('remove_shopping_line', { p_line: line.id, p_expected_version: line.row_version });
+
+export type PantrySummary = { items: number; low_stock: number; shopping_open: number };
+export const fetchPantrySummary = (workspaceId: string) => rpc<PantrySummary>('pantry_summary', { p_workspace: workspaceId });

@@ -56,6 +56,8 @@ export function useRefreshHousehold() {
         client.invalidateQueries({ queryKey: ['expenses', workspaceId] }),
         client.invalidateQueries({ queryKey: ['expense-summary', workspaceId] }),
         client.invalidateQueries({ queryKey: ['expense'] }),
+        client.invalidateQueries({ queryKey: ['pantry'] }),
+        client.invalidateQueries({ queryKey: ['kids'] }),
       ]),
     [client, workspaceId],
   );

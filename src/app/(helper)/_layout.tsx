@@ -11,6 +11,7 @@ export default function HelperTabs() {
       <Tabs tabBar={(props) => <FloatingTabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.paper } }}>
         <Tabs.Screen name="tasks" options={{ title: 'Tasks' }} />
         <Tabs.Screen name="my-claims" options={{ title: 'Claims' }} />
+        <Tabs.Screen name="my-pantry" options={{ title: 'Pantry' }} />
       </Tabs>
     </MemberGate>
   );
