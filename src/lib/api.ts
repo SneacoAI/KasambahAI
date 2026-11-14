@@ -842,3 +842,20 @@ export const reopenChildEvent = (occurrence: Pick<ChildOccurrence, 'id' | 'row_v
 
 export type KidsSummary = { children: number; events_today: number; events_open_today: number };
 export const fetchKidsSummary = (workspaceId: string) => rpc<KidsSummary>('kids_summary', { p_workspace: workspaceId });
+
+// --- integrated home ------------------------------------------------------------------------
+
+/** Owner only. The same counts the module screens show. Money is centavos as text. */
+export type HouseholdOverview = {
+  expenses_pending_count: number;
+  expenses_pending_total: string;
+  expenses_unpaid_count: number;
+  expenses_month_total: string;
+  items: number;
+  low_stock: number;
+  shopping_open: number;
+  children: number;
+  events_today: number;
+  events_open_today: number;
+};
+export const fetchHouseholdOverview = (workspaceId: string) => rpc<HouseholdOverview>('household_overview', { p_workspace: workspaceId });

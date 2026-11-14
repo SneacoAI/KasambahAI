@@ -12,6 +12,7 @@ export default function HelperTabs() {
         <Tabs.Screen name="tasks" options={{ title: 'Tasks' }} />
         <Tabs.Screen name="my-claims" options={{ title: 'Claims' }} />
         <Tabs.Screen name="my-pantry" options={{ title: 'Pantry' }} />
+        <Tabs.Screen name="my-kids" options={{ title: 'Kids' }} />
       </Tabs>
     </MemberGate>
   );

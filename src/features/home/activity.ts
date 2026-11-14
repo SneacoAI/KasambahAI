@@ -39,6 +39,28 @@ export function describeActivity(event: ActivityEvent, actorName: string | null)
       return `Problem resolved on ${title}`;
     case 'chore.reassign':
       return `Reassigned ${title}`;
+    case 'expense.submitted':
+      return `${who} sent an expense for review`;
+    case 'expense.approve':
+      return 'Expense approved';
+    case 'expense.request_correction':
+      return 'Expense sent back for a correction';
+    case 'expense.decline':
+      return 'Expense declined';
+    case 'expense.paid':
+      return 'Expense marked paid';
+    case 'expense.void':
+      return 'Expense voided';
+    case 'pantry.item_added':
+      return `Pantry item added: ${event.metadata?.name ?? 'an item'}`;
+    case 'pantry.adjusted':
+      return `${who} updated ${event.metadata?.name ?? 'a pantry item'}`;
+    case 'shopping.purchased':
+      return `${who} bought ${event.metadata?.name ?? 'something on the list'}`;
+    case 'kids.event_done':
+      return `${who} finished a Kids task`;
+    case 'kids.event_acknowledged':
+      return `${who} acknowledged a Kids reminder`;
     default:
       return null;
   }

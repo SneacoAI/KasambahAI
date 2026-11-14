@@ -19,6 +19,16 @@ const LOOK: Record<string, { icon: IconName; tint: string; ink: string }> = {
   chore_blocked: { icon: 'alert', tint: color.dangerTint, ink: color.danger },
   chore_completed: { icon: 'check', tint: color.successTint, ink: color.success },
   member_joined: { icon: 'account-plus-outline', tint: color.kids, ink: color.kidsInk },
+  chore_due_soon: { icon: 'clock-outline', tint: color.primaryTint, ink: color.primaryInk },
+  chore_overdue: { icon: 'clock-alert-outline', tint: color.dangerTint, ink: color.danger },
+  expense_pending: { icon: 'receipt-text-outline', tint: color.expenses, ink: color.expensesInk },
+  expense_approved: { icon: 'check', tint: color.successTint, ink: color.success },
+  expense_paid: { icon: 'cash-check', tint: color.successTint, ink: color.success },
+  expense_needs_correction: { icon: 'pencil-outline', tint: color.dangerTint, ink: color.danger },
+  pantry_low: { icon: 'package-variant-closed', tint: color.waitingTint, ink: color.waiting },
+  shopping_assigned: { icon: 'cart-outline', tint: color.pantry, ink: color.pantryInk },
+  kids_assigned: { icon: 'account-child-outline', tint: color.kids, ink: color.kidsInk },
+  kids_due_soon: { icon: 'clock-outline', tint: color.kids, ink: color.kidsInk },
 };
 const DEFAULT_LOOK = { icon: 'bell-outline' as IconName, tint: color.sunken, ink: color.ink };
 
@@ -49,6 +59,11 @@ function InboxScreen() {
     // Reading is recorded in the background; opening the chore never waits on it.
     if (!n.read_at) void markNotificationsRead(workspaceId, [n.id]).then(() => inbox.refetch()).catch(() => undefined);
     if (n.source_type === 'occurrence' && n.source_id) router.push({ pathname: '/occurrence/[id]', params: { id: n.source_id } });
+    else if (n.source_type === 'expense' && n.source_id) router.push({ pathname: '/expense/[id]', params: { id: n.source_id } });
+    else if (n.source_type === 'pantry_item' && n.source_id) router.push({ pathname: '/pantry-item/[id]', params: { id: n.source_id } });
+    else if (n.source_type === 'shopping_line') router.push(isOwner ? '/pantry' : '/my-pantry');
+    else if (n.source_type === 'child_event_occurrence' && n.source_id) router.push({ pathname: '/kids-event/[id]', params: { id: n.source_id } });
+    else if (n.source_type === 'child_event') router.push(isOwner ? '/kids' : '/my-kids');
     else if (n.kind === 'member_joined' && isOwner) router.push('/helpers');
   };
 
@@ -64,7 +79,7 @@ function InboxScreen() {
       ) : inbox.isError && list.length === 0 ? (
         <ErrorState message={asApiError(inbox.error).app.message} onRetry={() => void inbox.refetch()} />
       ) : list.length === 0 ? (
-        <EmptyState icon="bell-outline" title="Nothing new" body={isOwner ? 'You are told here when a helper joins, sends a chore or reports a problem.' : 'You are told here when you get a new chore or the owner asks for a redo.'} />
+        <EmptyState icon="bell-outline" title="Nothing new" body={isOwner ? 'You are told here when a helper joins, sends a chore or a receipt, or reports a problem.' : 'You are told here when you get a new chore, a Kids task or something to buy, and when the owner decides on a claim.'} />
       ) : (
         <View style={{ gap: space[2] }}>
           {list.map((n) => {

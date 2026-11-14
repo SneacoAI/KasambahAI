@@ -6,14 +6,15 @@ import { ScrollView, View } from 'react-native';
 import { isDueToday, isUnresolved } from '@/domain/chores';
 import { formatInstantTime, instantLocalDate, relativeDay } from '@/domain/dates';
 import { greeting, ownerDayLine, shortName } from '@/domain/greeting';
+import { formatPeso } from '@/domain/money';
 import { useMembers, useOccurrences, useRefreshHousehold } from '@/features/chores/data';
 import { HeaderActions } from '@/features/header';
 import { describeActivity } from '@/features/home/activity';
-import { asApiError, fetchHomeSummary, listActivity, type Occurrence } from '@/lib/api';
+import { asApiError, fetchHomeSummary, fetchHouseholdOverview, listActivity, type Occurrence } from '@/lib/api';
 import { useMember } from '@/lib/session';
 import { color, theme } from '@/theme';
 import { Banner, Button, EmptyState, LoadingRows, Screen, SectionLabel, Text } from '@/ui/core';
-import { ChoreRow, DaySummary, Hero, LinkRow, PersonRing } from '@/ui/parts';
+import { ChoreRow, DaySummary, Hero, LinkRow, ModuleTile, PersonRing } from '@/ui/parts';
 
 const { space } = theme;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -26,6 +27,8 @@ export default function OwnerHome() {
   const occurrences = useOccurrences();
   const summary = useQuery({ queryKey: ['home', workspaceId], queryFn: () => fetchHomeSummary(workspaceId), refetchInterval: 20_000 });
   const activity = useQuery({ queryKey: ['activity', workspaceId], queryFn: () => listActivity(workspaceId, 8), refetchInterval: 30_000 });
+  const overview = useQuery({ queryKey: ['home', workspaceId, 'modules'], queryFn: () => fetchHouseholdOverview(workspaceId), refetchInterval: 30_000 });
+  const m = overview.data;
 
   const s = summary.data;
   // The day, morning to night. The first chore still open is where the day is now.
@@ -154,6 +157,47 @@ export default function OwnerHome() {
               {day.length > SHOWN ? <Button label={`See all ${day.length} for today`} variant="quiet" compact onPress={() => router.push('/chores')} /> : null}
             </View>
           )}
+        </View>
+
+        <View style={{ gap: space[3] }}>
+          <SectionLabel>Around the house</SectionLabel>
+          <View style={{ flexDirection: 'row', gap: space[3] }}>
+            <ModuleTile
+              label="Expenses"
+              icon="receipt-text-outline"
+              tint={color.expenses}
+              ink={color.expensesInk}
+              detail={m ? (m.expenses_pending_count > 0 ? `${m.expenses_pending_count} to review · ${formatPeso(Number(m.expenses_pending_total))}` : m.expenses_unpaid_count > 0 ? `${m.expenses_unpaid_count} to pay` : 'Nothing to review') : undefined}
+              onPress={() => router.push('/expenses')}
+            />
+            <ModuleTile
+              label="Pantry"
+              icon="package-variant-closed"
+              tint={color.pantry}
+              ink={color.pantryInk}
+              detail={m ? (m.items === 0 ? 'Nothing added yet' : `${m.low_stock > 0 ? `${m.low_stock} low` : 'All stocked'}${m.shopping_open > 0 ? ` · ${m.shopping_open} to buy` : ''}`) : undefined}
+              onPress={() => router.push('/pantry')}
+            />
+          </View>
+          <View style={{ flexDirection: 'row', gap: space[3] }}>
+            <ModuleTile
+              label="Kids"
+              icon="account-child-outline"
+              tint={color.kids}
+              ink={color.kidsInk}
+              detail={m ? (m.children === 0 ? 'No child added yet' : m.events_today === 0 ? 'Nothing planned today' : `${m.events_today} today · ${m.events_open_today} to do`) : undefined}
+              onPress={() => router.push('/kids')}
+            />
+            <ModuleTile
+              label="Helpers"
+              icon="account-group-outline"
+              tint={color.chores}
+              ink={color.choresInk}
+              detail={members.data ? `${helpers} active` : undefined}
+              onPress={() => router.push('/helpers')}
+            />
+          </View>
+          {overview.isError && !m ? <Banner tone="waiting" message="These counts could not load." actionLabel="Try again" onAction={() => void overview.refetch()} /> : null}
         </View>
 
         {lines.length > 0 ? (
