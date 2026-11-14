@@ -1,4 +1,5 @@
 import type { OccurrenceStatus } from '@/domain/chores';
+import type { ExpenseCategory, ExpenseStatus } from '@/domain/money';
 import { toAppError, type AppError } from '@/domain/errors';
 
 import { supabase } from './supabase';
@@ -416,3 +417,141 @@ export const listNotifications = (workspaceId: string) =>
   );
 export const markNotificationsRead = (workspaceId: string, ids: string[] | null = null) =>
   rpc<number>('mark_notifications_read', { p_workspace: workspaceId, p_ids: ids });
+
+// --- expenses -----------------------------------------------------------------------
+
+export type ExpenseKind = 'reimbursement' | 'household';
+export type ExpenseRevision = {
+  id: string;
+  revision_no: number;
+  /** Integer centavos. */
+  amount_centavos: number;
+  purchase_date: string;
+  category: ExpenseCategory;
+  description: string;
+  merchant: string | null;
+  no_receipt_reason: string | null;
+  created_at: string;
+};
+export type Expense = {
+  id: string;
+  workspace_id: string;
+  kind: ExpenseKind;
+  status: ExpenseStatus;
+  row_version: number;
+  submitter_membership_id: string;
+  decision_reason: string | null;
+  created_at: string;
+  updated_at: string;
+  current: ExpenseRevision | null;
+};
+
+const REVISION_COLUMNS = 'id, revision_no, amount_centavos, purchase_date, category, description, merchant, no_receipt_reason, created_at';
+const EXPENSE_COLUMNS = `id, workspace_id, kind, status, row_version, submitter_membership_id, decision_reason, created_at, updated_at, current:expense_revisions!expenses_current_revision_fk(${REVISION_COLUMNS})`;
+const asExpense = (row: any): Expense => ({ ...row, current: one<ExpenseRevision>(row.current) });
+
+/** The server decides what comes back: an owner gets the household's expenses, a helper only their own claims. */
+export async function listExpenses(workspaceId: string): Promise<Expense[]> {
+  const data = await rows<any[]>(
+    supabase.from('expenses').select(EXPENSE_COLUMNS).eq('workspace_id', workspaceId).order('created_at', { ascending: false }).limit(200),
+  );
+  return data.map(asExpense);
+}
+
+export type ExpenseDecision = { id: string; revision_id: string; decision: 'approve' | 'request_correction' | 'decline' | 'void'; reason: string; created_at: string };
+export type ExpenseSettlement = { id: string; kind: 'payment' | 'reversal'; amount_centavos: number; paid_on: string; method: string; reference: string | null; created_at: string };
+export type ExpenseDetail = {
+  expense: Expense;
+  revisions: (ExpenseRevision & { receipts: AttachmentRef[] })[];
+  decisions: ExpenseDecision[];
+  settlements: ExpenseSettlement[];
+};
+
+export async function fetchExpenseDetail(expenseId: string): Promise<ExpenseDetail | null> {
+  const row = await rows<any | null>(supabase.from('expenses').select(EXPENSE_COLUMNS).eq('id', expenseId).maybeSingle());
+  if (!row) return null;
+  const [revisions, decisions, settlements] = await Promise.all([
+    rows<any[]>(
+      supabase
+        .from('expense_revisions')
+        .select(`${REVISION_COLUMNS}, expense_revision_receipts(attachments(id, object_path))`)
+        .eq('expense_id', expenseId)
+        .order('revision_no', { ascending: false }),
+    ),
+    rows<ExpenseDecision[]>(supabase.from('expense_decisions').select('id, revision_id, decision, reason, created_at').eq('expense_id', expenseId).order('created_at', { ascending: false })),
+    rows<ExpenseSettlement[]>(supabase.from('expense_settlements').select('id, kind, amount_centavos, paid_on, method, reference, created_at').eq('expense_id', expenseId).order('created_at')),
+  ]);
+  return {
+    expense: asExpense(row),
+    revisions: revisions.map((r) => ({ ...r, receipts: (r.expense_revision_receipts ?? []).map((l: any) => one<AttachmentRef>(l.attachments)).filter(Boolean) as AttachmentRef[] })),
+    decisions,
+    settlements,
+  };
+}
+
+export type ExpenseInput = {
+  kind: ExpenseKind;
+  amountCentavos: number;
+  purchaseDate: string;
+  category: ExpenseCategory;
+  description: string;
+  merchant: string;
+  noReceiptReason: string;
+};
+
+/** New claim when `fix` is absent; a corrected revision of an existing one when it is given. */
+export const submitExpense = (workspaceId: string, input: ExpenseInput, receiptIds: string[], idempotencyKey: string, fix?: Pick<Expense, 'id' | 'row_version'>) =>
+  rpc<{ expense_id: string; revision_id: string; status: ExpenseStatus; row_version: number; replayed: boolean }>('submit_expense', {
+    p_workspace: workspaceId,
+    p_expense: fix?.id ?? null,
+    p_expected_version: fix?.row_version ?? null,
+    p_kind: input.kind,
+    p_amount_centavos: input.amountCentavos,
+    p_purchase_date: input.purchaseDate,
+    p_category: input.category,
+    p_description: input.description,
+    p_merchant: input.merchant || null,
+    p_receipt_ids: receiptIds,
+    p_no_receipt_reason: input.noReceiptReason || null,
+    p_idempotency_key: idempotencyKey,
+  });
+
+export const reviewExpense = (expense: Expense, decision: 'approve' | 'request_correction' | 'decline', reason: string) =>
+  rpc<{ status: ExpenseStatus; row_version: number }>('review_expense', {
+    p_expense: expense.id,
+    p_revision: expense.current?.id ?? null,
+    p_expected_version: expense.row_version,
+    p_decision: decision,
+    p_reason: reason,
+  });
+
+export type PaymentMethod = 'cash' | 'gcash' | 'bank' | 'other';
+export const settleExpense = (expense: Pick<Expense, 'id' | 'row_version'>, paidOn: string, method: PaymentMethod, reference: string, idempotencyKey: string) =>
+  rpc<{ status: ExpenseStatus; row_version: number }>('settle_expense', {
+    p_expense: expense.id,
+    p_expected_version: expense.row_version,
+    p_paid_on: paidOn,
+    p_method: method,
+    p_reference: reference || null,
+    p_idempotency_key: idempotencyKey,
+  });
+
+export const voidExpense = (expense: Pick<Expense, 'id' | 'row_version'>, reason: string) =>
+  rpc<{ status: ExpenseStatus; row_version: number }>('void_expense', { p_expense: expense.id, p_expected_version: expense.row_version, p_reason: reason });
+
+/** Owner only. Money values are centavos as text. */
+export type ExpenseSummary = {
+  month_start: string;
+  month_end: string;
+  compared_through: string;
+  previous_through: string;
+  pending_count: number;
+  pending_total: string;
+  unpaid_count: number;
+  unpaid_total: string;
+  month_total: string;
+  month_to_date_total: string;
+  previous_same_days_total: string;
+  weeks: { start: string; end: string; total: string }[];
+};
+export const fetchExpenseSummary = (workspaceId: string) => rpc<ExpenseSummary>('expense_summary', { p_workspace: workspaceId });

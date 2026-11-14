@@ -12,9 +12,10 @@ const { space, radius, tap } = theme;
  * the label is always shown, so nothing depends on recognising an icon.
  */
 export function FloatingTabBar({ state, descriptors, navigateToTab, insets }: BottomTabBarProps) {
+  const wide = state.routes.length >= 4;
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, space[4]) }]}>
-      <View style={styles.bar} accessibilityRole="tablist">
+      <View style={[styles.bar, wide && styles.barWide]} accessibilityRole="tablist">
         {state.routes.map((route, index) => {
           const options = descriptors[route.key].options;
           const label = typeof options.title === 'string' ? options.title : route.name;
@@ -28,8 +29,8 @@ export function FloatingTabBar({ state, descriptors, navigateToTab, insets }: Bo
               onPress={() => {
                 if (!selected) navigateToTab(route.key);
               }}
-              style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.tab, selected && styles.tabOn, pressed && { opacity: 0.8 }, focused && core.focus]}>
-              <Text variant="smallStrong" style={{ color: selected ? color.ink : color.paper }}>
+              style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.tab, wide && styles.tabWide, selected && styles.tabOn, pressed && { opacity: 0.8 }, focused && core.focus]}>
+              <Text variant="smallStrong" numberOfLines={1} style={{ color: selected ? color.ink : color.paper }}>
                 {label}
               </Text>
             </Pressable>
@@ -45,4 +46,6 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', gap: space[1], padding: 6, borderRadius: radius.pill, backgroundColor: color.ink },
   tab: { minHeight: tap.min, minWidth: 84, paddingHorizontal: space[5], borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   tabOn: { backgroundColor: color.paper },
+  barWide: { alignSelf: 'stretch', marginHorizontal: space[3] },
+  tabWide: { flex: 1, minWidth: 0, paddingHorizontal: space[1] },
 });

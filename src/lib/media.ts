@@ -9,7 +9,7 @@ import { MEDIA_BUCKET, supabase } from './supabase';
 /** A photo the person has chosen but which is not on the server yet. */
 export type LocalPhoto = { uri: string; width: number; height: number };
 
-export type UploadPurpose = 'chore_reference' | 'chore_completion' | 'chore_issue';
+export type UploadPurpose = 'chore_reference' | 'chore_completion' | 'chore_issue' | 'receipt';
 export type UploadStage = 'preparing' | 'sending' | 'checking';
 
 const MAX_EDGE = 1600;

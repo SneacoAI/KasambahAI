@@ -64,7 +64,7 @@ function MyTasks() {
   }, [filter, shown]);
 
   return (
-    <Screen onRefresh={refresh} edges={['bottom']} bleed>
+    <Screen onRefresh={refresh} edges={[]} bleed tabbed>
       <Hero
         eyebrow={householdName}
         hello={greeting(timezone, profile?.display_name, 'fil')}

@@ -16,6 +16,13 @@ export const PEOPLE = {
   outsider: { phone: '+639000000006', otp: '666666', name: 'No Household' },
   spare1: { phone: '+639000000007', otp: '777777', name: 'Ate Divina' },
   spare2: { phone: '+639000000008', otp: '888888', name: 'Ate Carmela' },
+  // A second pair of households for the module tests (expenses, pantry, Kids), so they do
+  // not depend on what the foundation tests did to households A and B.
+  ownerC: { phone: '+639000000009', otp: '999999', name: 'Liza Mercado' },
+  helperC1: { phone: '+639000000010', otp: '101010', name: 'Ate Belen' },
+  helperC2: { phone: '+639000000011', otp: '111112', name: 'Kuya Dado' },
+  ownerD: { phone: '+639000000012', otp: '121212', name: 'Tess Aquino' },
+  helperD1: { phone: '+639000000013', otp: '131313', name: 'Ate Sol' },
 } as const;
 export type PersonKey = keyof typeof PEOPLE;
 
@@ -144,4 +151,46 @@ export function manilaToday(): string {
 export function addDays(date: string, days: number): string {
   const [y, m, d] = date.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+// --- shared world for the module tests ----------------------------------------------
+
+export type ModuleWorld = {
+  c: { owner: SupabaseClient; workspaceId: string; ownerMembership: string; helper1: SupabaseClient; helper1Membership: string; helper2: SupabaseClient; helper2Membership: string };
+  d: { owner: SupabaseClient; workspaceId: string; helper1: SupabaseClient; helper1Membership: string };
+};
+
+async function ownMembership(client: SupabaseClient): Promise<{ id: string; workspace_id: string } | null> {
+  const { data } = await client.from('memberships').select('id, workspace_id').eq('user_id', await userId(client)).eq('status', 'active').maybeSingle();
+  return (data as { id: string; workspace_id: string } | null) ?? null;
+}
+
+async function ensureOwner(key: PersonKey, name: string) {
+  const client = await signIn(key);
+  const existing = await ownMembership(client);
+  if (existing) return { client, workspaceId: existing.workspace_id, membershipId: existing.id };
+  return createHousehold(key, name);
+}
+
+async function ensureHelper(owner: SupabaseClient, workspaceId: string, key: PersonKey) {
+  const client = await signIn(key);
+  const existing = await ownMembership(client);
+  if (existing) return { client, membershipId: existing.id };
+  return joinHousehold(owner, workspaceId, key);
+}
+
+/**
+ * Two households with their own people. Safe to call from every module test file: it
+ * creates what is missing and reuses what exists.
+ */
+export async function moduleWorld(): Promise<ModuleWorld> {
+  const c = await ensureOwner('ownerC', 'Mercado Home');
+  const c1 = await ensureHelper(c.client, c.workspaceId, 'helperC1');
+  const c2 = await ensureHelper(c.client, c.workspaceId, 'helperC2');
+  const d = await ensureOwner('ownerD', 'Aquino Home');
+  const d1 = await ensureHelper(d.client, d.workspaceId, 'helperD1');
+  return {
+    c: { owner: c.client, workspaceId: c.workspaceId, ownerMembership: c.membershipId, helper1: c1.client, helper1Membership: c1.membershipId, helper2: c2.client, helper2Membership: c2.membershipId },
+    d: { owner: d.client, workspaceId: d.workspaceId, helper1: d1.client, helper1Membership: d1.membershipId },
+  };
 }

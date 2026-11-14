@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { formatPhMobile } from '@/domain/phone';
 import { useMembers, useRefreshHousehold } from '@/features/chores/data';
+import { MemberGate } from '@/features/gate';
 import { asApiError, type Member, setMemberStatus } from '@/lib/api';
 import { useMember } from '@/lib/session';
 import { color, theme } from '@/theme';
@@ -13,7 +14,7 @@ import { Initials } from '@/ui/parts';
 
 const { space } = theme;
 
-export default function HelpersList() {
+function HelpersList() {
   const { membershipId } = useMember();
   const members = useMembers();
   const refresh = useRefreshHousehold();
@@ -81,8 +82,7 @@ export default function HelpersList() {
   return (
     <Screen
       title="Helpers"
-      tabbed
-      edges={['top']}
+      back
       onRefresh={refresh}
       right={<Button label="Add" icon="qrcode" compact onPress={() => router.push('/invite')} accessibilityHint="Shows a QR code for a new helper to scan" />}>
       {failure ? <Banner message={failure} /> : null}
@@ -134,5 +134,13 @@ export default function HelpersList() {
         </Text>
       </Sheet>
     </Screen>
+  );
+}
+
+export default function HelpersRoute() {
+  return (
+    <MemberGate ownerOnly>
+      <HelpersList />
+    </MemberGate>
   );
 }
