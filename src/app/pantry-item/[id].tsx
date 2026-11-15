@@ -25,7 +25,7 @@ const REASONS: { value: AdjustReason; label: string }[] = [
 ];
 const REASON_LABEL: Record<string, string> = { initial: 'Added to the pantry', used: 'Used', restock: 'Restocked', spoiled: 'Spoiled or thrown', correction: 'Recounted' };
 type Access = 'none' | 'view' | 'update';
-const ACCESS_LABEL: Record<Access, string> = { none: 'Hidden', view: 'Can see', update: 'Can update' };
+const ACCESS_LABEL: Record<Access, string> = { none: 'Not shared', view: 'Can see', update: 'Can update' };
 
 function ItemDetail({ item, onChanged }: { item: PantryItem; onChanged: () => Promise<unknown> }) {
   const { workspaceId, isOwner, membershipId, today, timezone } = useMember();

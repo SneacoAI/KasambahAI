@@ -30,7 +30,7 @@ export function FloatingTabBar({ state, descriptors, navigateToTab, insets }: Bo
                 if (!selected) navigateToTab(route.key);
               }}
               style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.tab, wide && styles.tabWide, selected && styles.tabOn, pressed && { opacity: 0.8 }, focused && core.focus]}>
-              <Text variant="smallStrong" numberOfLines={1} style={{ color: selected ? color.ink : color.paper }}>
+              <Text variant={wide ? 'utility' : 'smallStrong'} numberOfLines={1} style={{ color: selected ? color.ink : color.paper }}>
                 {label}
               </Text>
             </Pressable>
@@ -46,6 +46,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', gap: space[1], padding: 6, borderRadius: radius.pill, backgroundColor: color.ink },
   tab: { minHeight: tap.min, minWidth: 84, paddingHorizontal: space[5], borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   tabOn: { backgroundColor: color.paper },
-  barWide: { alignSelf: 'stretch', marginHorizontal: space[3] },
-  tabWide: { flex: 1, minWidth: 0, paddingHorizontal: space[1] },
+  barWide: { alignSelf: 'stretch', marginHorizontal: space[3], gap: 0, padding: 4 },
+  // Longer labels take the room they need, so none is cut off on a narrow phone.
+  tabWide: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, paddingHorizontal: space[2] },
 });

@@ -205,7 +205,12 @@ function Detail({ detail, onChanged }: { detail: ExpenseDetail; onChanged: () =>
                 <Chip key={m.value} label={m.label} selected={method === m.value} onPress={() => (setMethod(m.value), setReasonError(null))} />
               ))}
             </View>
-            <Field label="Reference" hint="Like a GCash reference number." value={reference} onChangeText={setReference} error={reasonError} optional maxLength={80} />
+            {reasonError ? (
+              <Text variant="small" tone="danger" accessibilityRole="alert">
+                {reasonError}
+              </Text>
+            ) : null}
+            <Field label="Reference" hint="Like a GCash reference number." value={reference} onChangeText={setReference} optional maxLength={80} />
           </>
         ) : (
           <>
