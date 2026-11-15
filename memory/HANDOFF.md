@@ -1,10 +1,10 @@
 # Development handoff
 
-Updated 13 November 2026. Read [AGENTS](../AGENTS.md), [MEMORY](../MEMORY.md), [state](PROJECT_STATE.md), [MVP](../docs/MVP.md), [backlog](../docs/BACKLOG.md) and [design brief](../docs/project-brief.md).
+Updated 15 November 2026. Read [AGENTS](../AGENTS.md), [MEMORY](../MEMORY.md), [state](PROJECT_STATE.md), [MVP](../docs/MVP.md), [backlog](../docs/BACKLOG.md) and [design brief](../docs/project-brief.md). A self-contained summary for a new engineer or another AI assistant is in [HANDOFF-CHATGPT](../HANDOFF-CHATGPT.md).
 
 ## Where the work stopped
 
-Session ended at a usage limit, mid-slice 1A. The backend for accounts, QR joining, private media and chores is implemented and tested. The app has its theme, API layer and shared components but **no screens yet**: `src/app/` does not exist, so the app does not run.
+All Phase 1 modules are built and pass their tests on the local stack (commit `faa70c7`): 78 domain tests, 88 database tests, typecheck, lint and web export. The main flows were clicked through in a browser at 375px. Nothing has run on a real phone, with real SMS or on a hosted backend, and the owner has chosen to stay local for now. The design is approved and further design changes are deferred.
 
 ## Next steps, in order
 
@@ -19,7 +19,7 @@ Session ended at a usage limit, mid-slice 1A. The backend for accounts, QR joini
 
 ## Local environment
 
-`npm run db:start` (Docker required), `npm test`, `npm run test:db`. `.env` holds the local URL and publishable key and is git-ignored; see `.env.example`. Local phone sign-in works only for the eight synthetic numbers in `supabase/config.toml` (`[auth.sms.test_otp]`); that is a local test facility, not SMS delivery. A real SMS provider, a hosted Supabase project and real devices are all still missing.
+`npm run db:start` (Docker required), `npm test`, `npm run test:db`. `.env` holds the local URL and publishable key and is git-ignored; see `.env.example`. Local phone sign-in works only for the 13 synthetic numbers in `supabase/config.toml` (`[auth.sms.test_otp]`); that is a local test facility, not SMS delivery. A real SMS provider, a hosted Supabase project and real devices are all still missing.
 
 ## Preserve boundaries
 

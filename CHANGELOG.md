@@ -45,3 +45,7 @@
 - Added 41 database tests (88 total) and money, quantity and greeting domain tests (78 total). Database test files now run one at a time.
 - Added `npm run demo:seed` to fill the local stack with a made-up household through the app's own commands.
 - 15 November 2026: clicked through expense review and payment, pantry update and restock, and Kids sharing and acknowledgment in a visible browser. Fixed a cut-off tab label, a misplaced validation message and one unclear sharing label.
+
+## 15 November 2026 — handoff
+
+- Added `HANDOFF-CHATGPT.md`, a self-contained handoff for another AI assistant or engineer, and corrected the stale opening of `memory/HANDOFF.md`.
