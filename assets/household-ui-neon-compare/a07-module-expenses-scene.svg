@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80" fill="none">
+<defs>
+    <linearGradient id="n-a07-pouch" x1="20" y1="36" x2="68" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E4845B"/>
+      <stop offset="100%" stop-color="#C85B35"/>
+    </linearGradient>
+    <linearGradient id="n-a07-flap" x1="22" y1="34" x2="66" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E7C8D"/>
+      <stop offset="100%" stop-color="#062F3A"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="42" cy="69" rx="28" ry="4.8" fill="#633402" opacity="0.16"/>
+
+  <!-- Tilted crisp ivory receipt rising from behind (reads cleanly on both marigold & white) -->
+  <g transform="translate(15 9) rotate(-11 19 24)">
+    <path d="M2 2h34a2 2 0 0 1 2 2v41H0V4a2 2 0 0 1 2-2Z" fill="#062F3A" opacity="0.12" transform="translate(2.5 2.5)"/>
+    <path d="M2 2h34a2 2 0 0 1 2 2v41H0V4a2 2 0 0 1 2-2Z" fill="#FFF8EC" stroke="#E4D2B4" stroke-width="0.9"/>
+    <!-- Zigzag receipt top detail -->
+    <path d="M0 4l4.75-3 4.75 3 4.75-3 4.75 3 4.75-3 4.75 3 4.75-3L38 4" fill="#FFF8EC"/>
+    <rect x="6" y="10" width="16" height="2.8" rx="1.4" fill="#0B6B7A"/>
+    <rect x="26" y="10" width="6" height="2.8" rx="1.4" fill="#4CC9D6"/>
+    <rect x="6" y="17" width="13" height="2.4" rx="1.2" fill="#64748B" opacity="0.55"/>
+    <rect x="24" y="17" width="8" height="2.4" rx="1.2" fill="#0B6B7A" opacity="0.75"/>
+    <rect x="6" y="23.5" width="18" height="2.4" rx="1.2" fill="#64748B" opacity="0.45"/>
+  </g>
+
+  <!-- Tactile structured peso coin pouch -->
+  <g transform="translate(22 33)">
+    <rect x="0" y="6" width="46" height="29" rx="9" fill="url(#n-a07-pouch)"/>
+    <!-- Subtle stitched bottom contour -->
+    <path d="M8 31h30" stroke="#FFF6E6" stroke-width="1.1" stroke-dasharray="2.5 2.5" stroke-linecap="round" opacity="0.45"/>
+    <!-- Deep teal top flap -->
+    <path d="M0 11a8 8 0 0 1 8-8h30a8 8 0 0 1 8 8v3c0 3.5-2.8 6-6.2 6H6.2C2.8 20 0 17.5 0 14Z" fill="url(#n-a07-flap)"/>
+    <!-- Brass zipper pull tab on right -->
+    <circle cx="46.5" cy="9" r="3.4" fill="#F5B742"/>
+    <circle cx="46.5" cy="9" r="1.4" fill="#633402"/>
+    <!-- Center cream embossed Peso medallion -->
+    <circle cx="23" cy="20" r="9" fill="#FFF6E6"/>
+    <circle cx="23" cy="20" r="7.4" fill="#F5B742"/>
+    <path d="M21 24.4V15.6h3.2a2.5 2.5 0 0 1 0 5H21M19.5 17.6h6.4M19.5 19.6h6.4" stroke="#062F3A" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

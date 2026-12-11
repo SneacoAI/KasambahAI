@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+<defs>
+    <linearGradient id="n-a14-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF6E6"/>
+      <stop offset="100%" stop-color="#FDE4A8"/>
+    </linearGradient>
+    <clipPath id="n-a14-clip">
+      <circle cx="32" cy="32" r="28"/>
+    </clipPath>
+  </defs>
+  <circle cx="32" cy="32" r="28" fill="url(#n-a14-bg)"/>
+  <g clip-path="url(#n-a14-clip)">
+    <!-- Sleek chin-length bob back -->
+    <path d="M16 37c0-14 6-25 16-25s16 11 16 25c0 4-2 6-5 6H21c-3 0-5-2-5-6Z" fill="#101A2E"/>
+    <!-- Woven lavender V-neck top -->
+    <path d="M10 62c2-11 10-17 22-17s20 6 22 17Z" fill="#8C6DD7"/>
+    <path d="M25 45l7 10 7-10Z" fill="#FFF6E6" opacity="0.25"/>
+    <!-- Neck -->
+    <rect x="27.5" y="36" width="9" height="11" rx="4" fill="#B5754F"/>
+    <path d="M27.5 38c2.8 3 6.4 3.2 9 1.4V36h-9Z" fill="#8C4E2E" opacity="0.45"/>
+    <!-- Face -->
+    <path d="M21 26c0-7.2 4.8-12 11-12s11 4.8 11 12c0 8.2-4.6 14-11 14S21 34.2 21 26Z" fill="#CE8E66"/>
+    <!-- Parted bob bangs -->
+    <path d="M19 26c.5-9.5 6.5-14 13-14 6.5 0 12.5 4.5 13 14-2.5-5-6-8-10.5-8.5-2.5 4-7 6.5-15.5 8.5Z" fill="#101A2E"/>
+    <path d="M26 15c4-2 8.5-2 12.5 0" stroke="#8C6DD7" stroke-width="1.2" stroke-linecap="round" opacity="0.5"/>
+    <!-- Warm cheeks & calm features -->
+    <ellipse cx="25.5" cy="31" rx="2.5" ry="1.4" fill="#D96B43" opacity="0.26"/>
+    <ellipse cx="38.5" cy="31" rx="2.5" ry="1.4" fill="#D96B43" opacity="0.26"/>
+    <path d="M24.8 23.4c1.5-.8 3.2-.8 4.6 0M34.6 23.4c1.4-.8 3.1-.8 4.6 0" stroke="#101A2E" stroke-width="1.15" stroke-linecap="round"/>
+    <circle cx="27.2" cy="26.8" r="1.4" fill="#101A2E"/>
+    <circle cx="36.8" cy="26.8" r="1.4" fill="#101A2E"/>
+    <path d="M28.8 34c2 1.7 4.4 1.7 6.4 0" stroke="#6E351D" stroke-width="1.25" stroke-linecap="round"/>
+  </g>
+  <circle cx="32" cy="32" r="27.3" stroke="#FFFFFF" stroke-width="1.2" opacity="0.5"/>
+</svg>

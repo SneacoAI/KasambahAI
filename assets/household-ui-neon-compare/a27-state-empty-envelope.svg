@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="80" viewBox="0 0 104 80" fill="none">
+<defs>
+    <linearGradient id="n-a27-halo" x1="16" y1="10" x2="88" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF6E6"/>
+      <stop offset="100%" stop-color="#FDE4A8"/>
+    </linearGradient>
+    <linearGradient id="n-a27-front" x1="18" y1="32" x2="84" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5B742"/>
+      <stop offset="100%" stop-color="#D96B43"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="52" cy="42" rx="38" ry="28" fill="url(#n-a27-halo)" opacity="0.72"/>
+  <ellipse cx="52" cy="69" rx="34" ry="4.8" fill="#633402" opacity="0.14"/>
+
+  <!-- Back folder panel with top index tab -->
+  <path d="M18 27a6 6 0 0 1 6-6h18c3 0 5 1.8 6.5 4.2L51 29h29a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6Z" fill="#B24C28"/>
+
+  <!-- Clean tucked blank receipt sheet rising gently -->
+  <g transform="translate(30 14) rotate(-5 22 18)">
+    <rect x="0" y="0" width="44" height="36" rx="4" fill="#FFFFFF"/>
+    <rect x="6" y="8" width="18" height="2.6" rx="1.3" fill="#4CC9D6"/>
+    <rect x="6" y="14" width="26" height="2.2" rx="1.1" fill="#DCE5EC"/>
+    <rect x="6" y="19.5" width="20" height="2.2" rx="1.1" fill="#DCE5EC"/>
+    <!-- Sleek deep-teal paperclip -->
+    <path d="M34 -3v12a3.5 3.5 0 0 1-7 0V3a2 2 0 0 1 4 0v5.5" stroke="#0B6B7A" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Angled front accordion pocket -->
+  <path d="M15 39a5 5 0 0 1 5-5h64a5 5 0 0 1 5 5l-3 24a6 6 0 0 1-6 5.5H24a6 6 0 0 1-6-5.5Z" fill="url(#n-a27-front)"/>
+  <!-- Sunlit top pocket rim -->
+  <path d="M18 35.5h68" stroke="#FFF6E6" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+  <!-- Clean front label slot -->
+  <rect x="38" y="47" width="28" height="10" rx="3" fill="#FFF6E6" opacity="0.92"/>
+  <rect x="44" y="51" width="16" height="2.2" rx="1.1" fill="#B24C28" opacity="0.5"/>
+</svg>

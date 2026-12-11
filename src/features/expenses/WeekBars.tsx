@@ -5,6 +5,7 @@ import { dateParts } from '@/domain/dates';
 import { formatPeso } from '@/domain/money';
 import { color, theme } from '@/theme';
 import { styles as core, Text } from '@/ui/core';
+import { GrowBar } from '@/ui/motion';
 
 const { space, radius } = theme;
 const HEIGHT = 96;
@@ -19,11 +20,12 @@ const range = (w: Week) => {
 
 /**
  * Spending by week of the month: one series, so no legend; the heading names it.
- * Bars use the deep accent (6:1 on white) and share one zero baseline. Every bar is a
+ * Bars share one zero baseline. The selected week is solid `ink` (the card's deep ink, 8:1 on
+ * marigold); the others are the same ink at 65% (about 3.4:1). Bars grow in once, in a third of a second. Every bar is a
  * button that states its dates and amount, and the selected week is written out below,
  * so the chart is never the only way to read the numbers.
  */
-export function WeekBars({ weeks, today }: { weeks: Week[]; today: string }) {
+export function WeekBars({ weeks, today, ink = color.primaryInk }: { weeks: Week[]; today: string; ink?: string }) {
   const current = Math.max(0, weeks.findIndex((w) => today >= w.start && today <= w.end));
   const [picked, setPicked] = useState<number | null>(null);
   const selected = picked ?? current;
@@ -41,14 +43,14 @@ export function WeekBars({ weeks, today }: { weeks: Week[]; today: string }) {
             <Pressable
               key={w.start}
               accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
+              accessibilityState={{ checked: on }}
               accessibilityLabel={`${range(w).long}, ${formatPeso(value)}`}
               onPress={() => setPicked(index)}
               style={({ focused }: { pressed: boolean; focused?: boolean }) => [styles.column, focused && core.focus]}>
-              <View style={styles.track}>
-                <View style={[styles.bar, { height: value === 0 ? 2 : Math.max(4, Math.round((value / max) * HEIGHT)) }, on ? styles.barOn : styles.barOff]} />
+              <View style={[styles.track, { borderBottomColor: ink }]}>
+                <GrowBar height={value === 0 ? 2 : Math.max(4, Math.round((value / max) * HEIGHT))} style={[styles.bar, { backgroundColor: ink, opacity: on ? 1 : 0.65 }]} />
               </View>
-              <Text variant="small" tone={on ? 'ink' : 'muted'} center style={on ? { fontFamily: theme.fonts.bodyBold } : undefined}>
+              <Text variant="small" center style={{ color: ink, fontFamily: on ? theme.fonts.bodyBold : theme.fonts.body }}>
                 {range(w).short}
               </Text>
             </Pressable>
@@ -56,8 +58,8 @@ export function WeekBars({ weeks, today }: { weeks: Week[]; today: string }) {
         })}
       </View>
       {chosen ? (
-        <Text variant="small" tone="muted" accessibilityLiveRegion="polite">
-          {range(chosen).long}: <Text variant="smallStrong">{formatPeso(Number(chosen.total))}</Text>
+        <Text variant="small" accessibilityLiveRegion="polite" style={{ color: ink }}>
+          {range(chosen).long}: <Text variant="smallStrong" style={{ color: ink }}>{formatPeso(Number(chosen.total))}</Text>
         </Text>
       ) : null}
     </View>
@@ -67,8 +69,6 @@ export function WeekBars({ weeks, today }: { weeks: Week[]; today: string }) {
 const styles = StyleSheet.create({
   plot: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },
   column: { flex: 1, gap: space[1], minHeight: theme.tap.min, justifyContent: 'flex-end', borderRadius: radius.sm },
-  track: { height: HEIGHT, justifyContent: 'flex-end', borderBottomWidth: 1, borderBottomColor: color.line },
-  bar: { borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  barOn: { backgroundColor: color.primaryInk },
-  barOff: { backgroundColor: color.line },
+  track: { height: HEIGHT, justifyContent: 'flex-end', borderBottomWidth: 1 },
+  bar: { borderTopLeftRadius: 6, borderTopRightRadius: 6 },
 });

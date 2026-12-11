@@ -1,46 +1,50 @@
 # QR helper onboarding
 
-User-defined flow: **owner QR -> helper enters name and mobile number -> helper dashboard -> helper appears on owner dashboard**. This replaces the earlier contact-addressed invitation flow. The owner does not need to type the helper's details first.
+User-defined flow: **owner QR -> helper enters name (and optionally role and mobile number) -> helper dashboard -> helper appears on owner dashboard**. Updated 11 December 2026 for the browser-only web app (ADR-028): helpers have no user-facing account, and there is no SMS or phone verification. The owner does not need to type the helper's details first.
 
 Revision 2 context: the joined helper has their own dashboard and expense-submission access. Pantry items and child records require explicit grants/assignments; joining does not unlock household financial totals or all child information.
 
 ## Screens and behavior
 
-1. Owner opens **Helpers -> Add helper -> Show QR**. The screen shows the invitation QR and its expiry.
-2. Helper scans with the phone camera or the app's scanner. A join link opens the onboarding screen. If app installation is required, explain installation and rescanning; do not assume the invitation survives an app-store redirect.
-3. Helper enters display name and mobile number. Normalize Philippine numbers to E.164; verify the number through SMS OTP. This verification step is a proposed authentication default, not an extra requirement stated by the user.
-4. Once verified, the helper taps **Join household**. The server links the authenticated account to the QR's household as a helper.
-5. Helper lands on **My tasks / Today**. If no chores exist yet, show "Wala pang naka-assign. Makikita mo rito ang mga gawain mo."
-6. Owner's helper list updates with name, verified number, and **Active** status. The helper becomes selectable when assigning a chore. Send an in-app "Helper joined" notification.
+1. Owner opens **Helpers -> Add helper**. The screen shows a one-use QR code with a copy-link action; the code expires after 10 minutes, and leaving the screen while it is unused cancels it.
+2. Helper points the phone's own camera at the QR and opens the HTTPS link (`/join?t=…`). The app never asks for camera permission to scan. If the camera does not work, the helper types or pastes the code on **Join a household** (`/join`).
+3. `/join` takes the code out of the address bar at once, keeps it for this tab only (`sessionStorage`) and opens **Join this household?**, which shows only the household name.
+4. Helper enters a display name (required), a role in the house and a Philippine mobile number (both optional; the number is normalized to E.164 and is contact information only, never a login), then taps **Join**.
+5. The `redeem-invitation` Edge Function checks the code again, consumes it atomically, creates the helper membership and profile, and returns a restricted helper session for this browser. The helper lands on **My tasks / Today**. If no chores exist yet, show "Wala pang naka-assign. Makikita mo rito ang mga gawain mo."
+6. Owner's helper list updates with name, optional contact number and **Active** status. The helper becomes selectable when assigning a chore. An in-app "Helper joined" notification is sent.
 
-No separate owner approval is required in the default flow: the owner intentionally presents an invitation that grants helper membership. A displayed name remains self-entered; OTP verifies control of the number, not legal identity or employment. Scan/name/number alone must not grant access before verification and membership commit.
+No separate owner approval is required: the owner intentionally presents an invitation that grants helper membership. The name is self-entered; nothing verifies legal identity or employment. Scanning or previewing alone grants nothing.
 
 ## Invitation defaults
 
-Use a server-generated cryptographically random opaque token in an HTTPS join link, not an owner ID, phone number, workspace ID, or credential encoded as authorization. Store only the token hash. Proposed initial defaults: valid for ten minutes, single successful new-member redemption, revocable, and issued only by an active owner. These defaults are design choices and can be adjusted after the onboarding demo.
+The server generates a cryptographically random opaque token in an HTTPS join link built from `EXPO_PUBLIC_APP_URL` (or the browser's origin locally). Only the token hash is stored. Defaults: valid for 10 minutes, one successful redemption, revocable, issued only by an active owner, at most five open invitations per household.
 
-Owner generates a fresh QR for each helper. After redemption, show the new member and an explicit **Add another helper** action. Do not silently create a permanent reusable joining credential. An expired or revoked invitation shows "Ask the owner for a new QR."
+Owner generates a fresh QR for each helper. After redemption, show the new member and an explicit **Add another helper** action. There is no permanent reusable joining credential. An expired, used or revoked invitation shows "Ask the owner for a new QR."
 
-Previewing/scanning the link must not consume it. Membership creation, token consumption, audit event, and owner notification commit in one transaction. Recheck expiry and issuer authority at redemption, not just at scan time. When OTP takes longer than expiry, keep the verified session and allow scanning a fresh QR without re-entering all details.
+Previewing (`preview-invitation`) never consumes the code. Membership creation, token consumption, audit event and owner notification are committed together; expiry and issuer authority are rechecked at redemption.
+
+## Reconnect QR and revocation
+
+- Helpers cannot sign in again on their own. If the browser lost its session (cleared site data, browser privacy eviction, a new phone), the owner opens Helpers and taps **Reconnect device**, which shows a one-use **Reconnect QR** bound to that one helper membership. Redeeming it signs the helper back in to their own tasks and history, and signs out any other browser they used.
+- Turning a helper off ends their session on the server at once, and revokes any open invitations they could use. A turned-off helper cannot restore themselves with a QR; the owner restores access first, then shows a Reconnect QR.
+- On the helper's browser, a session the server refuses is dropped, cached data is cleared and **Access ended on this phone** explains what to ask the owner for. A QR scanned while the session is broken is kept for the tab and used after the start screen re-checks the session.
 
 ## Identity, replay, and privacy
 
-- Use the authentication provider's verified phone identity. Return sign-ins use the same phone/identity; scanning a QR is for household enrollment, not everyday login.
-- An existing signed-in helper confirms joining using their verified phone; do not silently bind a different typed number without verifying that number.
-- One user has at most one membership per workspace. Retried redemption by the successful joining user returns the same membership. Another user cannot reuse the consumed token.
-- An already active member scanning a fresh invitation for the same household returns to their dashboard without consuming a new-member slot. An inactive member cannot reactivate themselves with a QR; the owner must explicitly restore access.
-- Invitations grant helper role only. Ignore client-supplied role/owner/workspace authority.
-- Rate-limit token checks, OTP requests, verification attempts, and redemption. Redact join tokens and contact details from logs and analytics; avoid third-party scripts on join pages and prevent token leakage through referrers.
-- The QR is a temporary bearer invitation: someone who obtains it and verifies their own number could redeem it first. Expiry, single use, in-person presentation, owner visibility, and revocation reduce this risk. Phone verification alone does not bind the invitation to a specific employee.
-- Before joining, disclose only the minimum context needed to recognize the household; no member list, chores, photos, or other private data.
-- Owner may see the helper's verified contact. Other helpers cannot see it. Do not store a second editable phone field that can disagree with the authentication identity.
+- Each helper has an internal identity (`actor_type = helper_qr` in server-set app metadata, an address on the reserved `@internal.kasambahai.invalid` domain that is never shown). Owner sign-in refuses that domain, and only owner email accounts can create a household.
+- One user has at most one membership per workspace. Concurrent redemption has one winner; a consumed token cannot be reused.
+- Invitations grant helper role only. Client-supplied role/owner/workspace values are ignored.
+- Preview and redemption are rate limited per hashed client IP (10 attempts per 10 minutes). Join tokens and contact details stay out of logs and analytics; pages carry no third-party scripts and send no referrer.
+- The QR is a temporary bearer invitation: someone who sees it can redeem it first. Short expiry, single use, in-person presentation, owner visibility and revocation reduce this risk.
+- Before joining, disclose only the household name: no member list, chores, photos or other private data.
+- The owner and the helper themself can see the optional contact number; other helpers cannot.
 
 ## Dashboard synchronization
 
-After a successful join, publish a workspace-scoped membership-change event or invalidate the owner's member query. While the owner is on the Add helper screen, use authorized polling every five seconds as a fallback, stopping when the screen closes. On reconnect/focus, refetch from the server. The database is authoritative; an optimistic UI event cannot create membership.
+After a successful join, the owner's member query is invalidated. While the owner is on the Add helper screen, authorized polling every five seconds is the fallback, stopping when the screen closes. On reconnect/focus, refetch from the server. The database is authoritative; an optimistic UI event cannot create membership.
 
-Target the owner list updating within five seconds under normal connectivity. Treat this as a test target, not a delivery guarantee. The owner sees the helper even if the helper closes the app after the transaction commits.
+Target the owner list updating within five seconds under normal connectivity. Treat this as a test target, not a delivery guarantee.
 
 ## Acceptance cases
 
-Two helpers join from two fresh QR invitations without owner data entry; OTP failure grants no access; scan alone consumes nothing; duplicate join produces one membership; expired/revoked token fails; concurrent redemption has one winner; returning member gets the same account; inactive member cannot self-restore; owner list refreshes without manual page reload; installed-app and phone-camera link flows behave correctly.
+Two helpers join from two fresh QR invitations without owner data entry; the optional number may be omitted or given; scan alone consumes nothing; duplicate join produces one membership; expired/used/revoked token fails; concurrent redemption has one winner; rate limit returns "too many attempts"; turned-off helper loses access at once and sees the access-ended screen; Reconnect QR restores only its own helper and fails for anyone else; owner list refreshes without manual page reload; camera-opened link and manual code both work. Status on 11 December 2026: local unit and unauthenticated browser checks only; fresh-database tests and authenticated browser flows are still to run.

@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="210" viewBox="0 0 320 210" fill="none">
+<defs>
+    <linearGradient id="n-a01-wall" x1="36" y1="14" x2="286" y2="190" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF5E2"/>
+      <stop offset="56%" stop-color="#F2EFE4"/>
+      <stop offset="100%" stop-color="#CBEAF0"/>
+    </linearGradient>
+    <linearGradient id="n-a01-sun" x1="230" y1="22" x2="286" y2="78" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF8E8"/>
+      <stop offset="52%" stop-color="#FDE4A8"/>
+      <stop offset="100%" stop-color="#F5B742"/>
+    </linearGradient>
+    <linearGradient id="n-a01-glow" x1="150" y1="44" x2="176" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFBF2"/>
+      <stop offset="58%" stop-color="#FDE8B4"/>
+      <stop offset="100%" stop-color="#F5C056"/>
+    </linearGradient>
+    <linearGradient id="n-a01-beam" x1="126" y1="160" x2="188" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE4A8" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#FFF6E6" stop-opacity="0.0"/>
+    </linearGradient>
+    <linearGradient id="n-a01-roof" x1="72" y1="22" x2="248" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EE9B74"/>
+      <stop offset="48%" stop-color="#D96B43"/>
+      <stop offset="100%" stop-color="#B24C28"/>
+    </linearGradient>
+    <linearGradient id="n-a01-door" x1="168" y1="54" x2="208" y2="162" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#118394"/>
+      <stop offset="100%" stop-color="#062F3A"/>
+    </linearGradient>
+    <linearGradient id="n-a01-bag" x1="56" y1="138" x2="112" y2="184" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5B742"/>
+      <stop offset="100%" stop-color="#D96B43"/>
+    </linearGradient>
+    <linearGradient id="n-a01-bench" x1="204" y1="146" x2="292" y2="178" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E4845B"/>
+      <stop offset="100%" stop-color="#C85B35"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft grounded veranda shadow -->
+  <ellipse cx="160" cy="196" rx="136" ry="7" fill="#062F3A" opacity="0.13"/>
+
+  <!-- Soft arched morning atmosphere dome (subtle aqua-to-cream reads crisply on BOTH #FFF6E6 and #FFFFFF) -->
+  <path d="M24 176V96C24 46 64 14 114 14h92c50 0 90 32 90 82v80c0 9-7 16-16 16H40c-9 0-16-7-16-16Z" fill="url(#n-a01-wall)"/>
+
+  <!-- Rising morning sun behind right roof eave -->
+  <circle cx="254" cy="52" r="30" fill="#FDE4A8" opacity="0.42"/>
+  <circle cx="254" cy="52" r="20" fill="url(#n-a01-sun)"/>
+
+  <!-- Subtle sunlit veranda floor & diagonal tile perspective lines -->
+  <path d="M24 156h272v20c0 9-7 16-16 16H40c-9 0-16-7-16-16Z" fill="#D4EFF3"/>
+  <path d="M24 156h272" stroke="#9CE4EC" stroke-width="1.3"/>
+  <path d="M74 156l-14 36M122 156l-6 36M198 156l6 36M246 156l14 36" stroke="#0B6B7A" stroke-width="0.9" opacity="0.14"/>
+
+  <!-- Subtle exterior wall stucco trim & cast eave shadow -->
+  <path d="M84 62L160 28L236 62v94H84Z" fill="#FFF8EC" opacity="0.72"/>
+  <path d="M84 62L160 29L236 62v8L160 36L84 70Z" fill="#062F3A" opacity="0.11"/>
+
+  <!-- Iconic 30-deg pitched porch canopy (subtle aqua top glint + warm terracotta eaves echoing Katuwang Seal) -->
+  <path d="M74 56L154 20.5c3.8-1.7 8.2-1.7 12 0L246 56c2.2 1 3 3.4 1.8 5.4-1 1.6-3 2.2-4.8 1.4L160 26 77 62.8c-1.8.8-3.8.2-4.8-1.4-1.2-2-.4-4.4 1.8-5.4Z" fill="#4CC9D6" opacity="0.88"/>
+  <path d="M72 60L154 23.5c3.8-1.7 8.2-1.7 12 0L248 60c2.5 1.1 3.3 4 1.8 6.2-1.2 1.8-3.4 2.4-5.4 1.5L160 32.5 75.6 67.7c-2 .9-4.2.3-5.4-1.5-1.5-2.2-.7-5.1 1.8-6.2Z" fill="url(#n-a01-roof)"/>
+  <path d="M82 57.5L158 25.5" stroke="#FDE4A8" stroke-width="1.5" stroke-linecap="round" opacity="0.72"/>
+
+  <!-- CENTRAL FOCAL ARCHED DOORWAY (warm inviting sunlit interior) -->
+  <g>
+    <!-- Outer terracotta timber arch -->
+    <path d="M107 162V92a53 53 0 0 1 106 0v70Z" fill="#C85B35"/>
+    <path d="M111 162V92a49 49 0 0 1 98 0v70Z" fill="#EE9B74" opacity="0.35"/>
+    <!-- Warm cream-gold morning interior -->
+    <path d="M114 162V93a46 46 0 0 1 92 0v69Z" fill="url(#n-a01-glow)"/>
+
+    <!-- Pearlescent interior capiz window panes -->
+    <g transform="translate(122 76)">
+      <rect x="0" y="0" width="38" height="38" rx="3.5" fill="#D96B43" opacity="0.55"/>
+      <rect x="2.5" y="2.5" width="33" height="33" rx="2" fill="#FFF8EC"/>
+      <rect x="4" y="4" width="14" height="14" rx="1" fill="#FFFFFF"/>
+      <rect x="20" y="4" width="14" height="14" rx="1" fill="#D8F3F6"/>
+      <rect x="4" y="20" width="14" height="14" rx="1" fill="#FDE4A8" opacity="0.8"/>
+      <rect x="20" y="20" width="14" height="14" rx="1" fill="#FFFFFF"/>
+      <path d="M19 2.5v33M2.5 19h33" stroke="#C85B35" stroke-width="1" opacity="0.4"/>
+    </g>
+
+    <!-- Soft interior side console & ceramic bud vase (grounded depth, zero clutter) -->
+    <rect x="120" y="138" width="44" height="4.5" rx="2" fill="#D96B43" opacity="0.65"/>
+    <rect x="124" y="142.5" width="4" height="19.5" rx="1.5" fill="#B24C28" opacity="0.45"/>
+    <path d="M132 138v-8a5 5 0 0 1 10 0v8Z" fill="#4CC9D6" opacity="0.85"/>
+    <path d="M137 126c-3-4-2-7 1-9M138 126c3-3 6-4 8-3" stroke="#4FA353" stroke-width="1.3" stroke-linecap="round"/>
+
+    <!-- Hanging sunlit aqua pendant lamp -->
+    <line x1="158" y1="48" x2="158" y2="65" stroke="#062F3A" stroke-width="1.3" opacity="0.55"/>
+    <path d="M148 72c0-5 4.5-8 10-8s10 3 10 8Z" fill="#4CC9D6"/>
+    <ellipse cx="158" cy="72" rx="10" ry="2.2" fill="#FFF8EC"/>
+
+    <!-- Open deep-teal timber door swung invitingly inward -->
+    <path d="M170 55l36 16v91h-36Z" fill="url(#n-a01-door)"/>
+    <rect x="177" y="74" width="22" height="29" rx="3.2" fill="#0B6B7A" opacity="0.58"/>
+    <rect x="177" y="110" width="22" height="37" rx="3.2" fill="#0B6B7A" opacity="0.58"/>
+    <path d="M170 55v107" stroke="#4CC9D6" stroke-width="1.4" opacity="0.45"/>
+    <circle cx="175.2" cy="112" r="2.3" fill="#F5B742"/>
+
+    <!-- Crisp threshold step, sunlit morning beam & woven banig welcome mat -->
+    <rect x="102" y="159" width="116" height="7" rx="3.5" fill="#FFF8EC"/>
+    <path d="M114 166h92l24 26H90Z" fill="url(#n-a01-beam)"/>
+    <!-- Woven aqua-and-cream welcome mat -->
+    <path d="M126 172h68l6 13H120Z" fill="#4CC9D6" opacity="0.82"/>
+    <path d="M132 176.5h56M129 181h62" stroke="#FFF6E6" stroke-width="1.2" stroke-linecap="round" opacity="0.72"/>
+  </g>
+
+  <!-- LEFT FOREGROUND: Potted calamansi tree + woven bayong market basket -->
+  <g transform="translate(26 76)">
+    <!-- Lush layered calamansi foliage -->
+    <path d="M27 58C13 48 6 33 10 18C21 21 30 34 31 55Z" fill="#2E7434"/>
+    <path d="M31 55C29 34 36 18 49 11C52 27 45 43 34 56Z" fill="#4FA353"/>
+    <path d="M34 58C42 45 53 38 63 39C58 51 47 58 35 61Z" fill="#4FA353"/>
+    <path d="M25 57C13 51 4 49 0 54C8 60 17 62 27 60Z" fill="#6BBF6B"/>
+    <path d="M31 54C33 40 37 28 44 19" stroke="#9CD89B" stroke-width="1.25" stroke-linecap="round"/>
+    <path d="M27 55C21 43 16 33 13 24" stroke="#6BBF6B" stroke-width="1.05" stroke-linecap="round"/>
+    <!-- Golden calamansi fruits -->
+    <circle cx="20" cy="39" r="4.1" fill="#F5B742"/>
+    <circle cx="19" cy="37.8" r="1.2" fill="#FFF6E6" opacity="0.78"/>
+    <circle cx="44" cy="44" r="3.7" fill="#F5B742"/>
+    <circle cx="43.2" cy="43" r="1.1" fill="#FFF6E6" opacity="0.75"/>
+    <!-- Glazed terracotta planter -->
+    <path d="M14 59h33l-4.6 28.5c-.6 3-3 5-6 5H24.6c-3 0-5.4-2-6-5Z" fill="#D96B43"/>
+    <path d="M30.5 59h16.5l-4.6 28.5c-.6 3-3 5-6 5h-5.9Z" fill="#B24C28" opacity="0.28"/>
+    <rect x="10" y="55" width="41" height="7" rx="3.5" fill="#EE9B74"/>
+    <rect x="12" y="55" width="37" height="2" rx="1" fill="#FFF6E6" opacity="0.45"/>
+  </g>
+
+  <!-- Woven Filipino bayong beside the doorway -->
+  <g transform="translate(56 125)">
+    <!-- Soft shadow under basket -->
+    <ellipse cx="29" cy="54" rx="24" ry="3.5" fill="#062F3A" opacity="0.14"/>
+    <!-- Fresh leafy greens & produce peeking cleanly -->
+    <path d="M21 22C13 16 9 9 12 1C20 3 25 11 25 22Z" fill="#2E7434"/>
+    <path d="M27 21C26 10 31 3 40 1C41 11 37 18 29 22Z" fill="#4FA353"/>
+    <rect x="40" y="7" width="6.5" height="15" rx="2" fill="#0B6B7A"/>
+    <rect x="41.5" y="4.5" width="3.5" height="3" rx="1" fill="#D96B43"/>
+    <circle cx="35" cy="18" r="4.4" fill="#D96B43"/>
+    <circle cx="33.8" cy="16.8" r="1.2" fill="#FFF6E6" opacity="0.75"/>
+    <!-- Twin arched handles -->
+    <path d="M14 21v-6a7.5 7.5 0 0 1 15 0v6M29 21v-6a7.5 7.5 0 0 1 15 0v6" stroke="#B24C28" stroke-width="2.6" stroke-linecap="round"/>
+    <!-- Basket body -->
+    <path d="M4 20h49l-5.5 26a6.5 6.5 0 0 1-6.4 5.2H15.9a6.5 6.5 0 0 1-6.4-5.2Z" fill="url(#n-a01-bag)"/>
+    <path d="M8 36.5h41l-1.5 9.5a6.5 6.5 0 0 1-6.4 5.2H15.9a6.5 6.5 0 0 1-6.4-5.2Z" fill="#B24C28" opacity="0.32"/>
+    <path d="M10 27h37M11.5 34.5h34M13.5 42h30" stroke="#FFF6E6" stroke-width="1.15" opacity="0.48"/>
+    <path d="M16 21l4 28M28.5 21l2 29M41 21l-4 28" stroke="#633402" stroke-width="1.1" opacity="0.3"/>
+    <!-- Crisp woven cream rim -->
+    <rect x="3" y="18" width="51" height="5.5" rx="2.75" fill="#FFF8EC"/>
+    <rect x="5" y="18" width="47" height="1.6" rx="0.8" fill="#FFFFFF" opacity="0.8"/>
+  </g>
+
+  <!-- RIGHT FOREGROUND: Slatted timber entryway bench with folded linens & morning mug -->
+  <g transform="translate(202 119)">
+    <ellipse cx="43" cy="64" rx="38" ry="3.5" fill="#062F3A" opacity="0.14"/>
+    <!-- Crisp stacked folded household linens -->
+    <rect x="10" y="21" width="44" height="11" rx="5.2" fill="#0B6B7A"/>
+    <path d="M16 26.5h32" stroke="#4CC9D6" stroke-width="1.2" stroke-linecap="round" opacity="0.45"/>
+    <rect x="12" y="11.5" width="40" height="10.8" rx="5" fill="#FFF3DC"/>
+    <path d="M18 16.8h28" stroke="#4CC9D6" stroke-width="1.35" stroke-linecap="round"/>
+    <rect x="15" y="3" width="34" height="9.5" rx="4.5" fill="#4CC9D6"/>
+    <path d="M20 6h24" stroke="#D8F3F6" stroke-width="1.3" stroke-linecap="round" opacity="0.75"/>
+
+    <!-- Warm glazed marigold coffee mug on cream coaster -->
+    <g transform="translate(59 13)">
+      <rect x="-1" y="16.5" width="18" height="2.4" rx="1.2" fill="#FFF3DC"/>
+      <path d="M14 5h4a3.5 3.5 0 0 1 0 7h-4" stroke="#0B6B7A" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M1 3h14v9.5a5 5 0 0 1-5 5H6a5 5 0 0 1-5-5Z" fill="#F5B742"/>
+      <path d="M4.5 6.5v6.5" stroke="#FFF6E6" stroke-width="1.5" stroke-linecap="round" opacity="0.55"/>
+      <ellipse cx="8" cy="3" rx="7" ry="1.8" fill="#FFF8EC"/>
+      <ellipse cx="8" cy="3.2" rx="5" ry="1" fill="#B24C28" opacity="0.7"/>
+      <path d="M6 -2.2c-1.2-2.2 1-3.8 0-6M10.5 -2.8c-1-1.8.8-3.2.1-5" stroke="#0B6B7A" stroke-width="1.05" stroke-linecap="round" opacity="0.48"/>
+    </g>
+
+    <!-- Slatted warm timber entryway bench -->
+    <rect x="2" y="31" width="83" height="9.2" rx="4" fill="url(#n-a01-bench)"/>
+    <path d="M6 33h75" stroke="#FDE4A8" stroke-width="1.45" stroke-linecap="round" opacity="0.68"/>
+    <rect x="10" y="40" width="7.2" height="23" rx="3" fill="#B24C28"/>
+    <rect x="69.8" y="40" width="7.2" height="23" rx="3" fill="#B24C28"/>
+    <rect x="14" y="50.5" width="59" height="4.5" rx="2" fill="#062F3A" opacity="0.28"/>
+  </g>
+
+  <!-- Subtle morning daylight sparkles -->
+  <path d="M214 78l1.6 4.2 4.2 1.6-4.2 1.6-1.6 4.2-1.6-4.2-4.2-1.6 4.2-1.6Z" fill="#F5B742"/>
+  <path d="M74 88l1.1 2.8 2.8 1.1-2.8 1.1-1.1 2.8-1.1-2.8-2.8-1.1 2.8-1.1Z" fill="#FFFFFF" opacity="0.9"/>
+</svg>

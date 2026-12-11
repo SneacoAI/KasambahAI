@@ -1,96 +1,98 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Platform, StyleSheet, View } from 'react-native';
 
 import { INVITE_REASON } from '@/domain/errors';
 import { parseJoinPayload } from '@/domain/invite';
 import { Gate } from '@/features/gate';
 import { useSession } from '@/lib/session';
-import { color, theme } from '@/theme';
 import { Banner, Button, Screen, Text } from '@/ui/core';
 import { Field } from '@/ui/forms';
 
-const { space, radius } = theme;
-const canScan = Platform.OS !== 'web';
+type Arrival = { token: string | null; malformed: boolean };
 
-function JoinScreen() {
+/** Reads ?t= from a QR link opened by the phone camera. Read once; the address bar is wiped right after. */
+function readArrival(): Arrival {
+  const raw = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('t') : null;
+  const token = parseJoinPayload(raw);
+  return { token, malformed: Boolean(raw) && !token };
+}
+
+/** Someone already inside a household on this browser opened a QR link. Nothing changes unless they choose to. */
+function SignedInGuard({ token }: { token: string | null }) {
+  const { state, setPendingInvite, signOut } = useSession();
+  const household = state.status === 'member' ? state.membership.workspace.name : 'a household';
+  return (
+    <Screen
+      title="Already signed in"
+      footer={
+        <>
+          <Button label="Go to my household" onPress={() => router.replace('/')} />
+          {token ? (
+            <Button
+              label="Sign out and use this QR code"
+              variant="quiet"
+              onPress={() =>
+                void signOut().then(() => {
+                  setPendingInvite(token);
+                  router.replace('/join-confirm');
+                })
+              }
+            />
+          ) : null}
+        </>
+      }>
+      <Banner tone="info" message={`This browser is signed in to ${household}. Scanning a QR code here would sign that account out.`} />
+      <Text variant="body" tone="muted">
+        To join with this phone, sign out first. Nothing in your household changes.
+      </Text>
+    </Screen>
+  );
+}
+
+function JoinScreen({ arrival }: { arrival: Arrival }) {
   const { state, setPendingInvite } = useSession();
-  const params = useLocalSearchParams<{ t?: string }>();
-  const [permission, requestPermission] = useCameraPermissions();
   const [code, setCode] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(arrival.malformed ? INVITE_REASON.not_found : null);
   const handled = useRef(false);
 
-  /**
-   * Scanning is only the invitation. It never signs anyone in: the person still has to
-   * verify their own number, and the server checks the code again when they join.
-   */
+  /** Scanning is only the invitation. The server checks the code again before anyone joins. */
   const proceed = useCallback(
     (token: string) => {
       if (handled.current) return;
       handled.current = true;
       setPendingInvite(token);
-      router.replace(state.status === 'signedOut' ? '/phone' : '/join-confirm');
+      router.replace('/join-confirm');
     },
-    [setPendingInvite, state.status],
+    [setPendingInvite],
   );
-  const accept = (payload: string | null | undefined) => {
-    const token = parseJoinPayload(payload);
+
+  const arrived = state.status !== 'member' ? arrival.token : null;
+  useEffect(() => {
+    if (arrived) proceed(arrived);
+  }, [arrived, proceed]);
+
+  if (state.status === 'member') return <SignedInGuard token={arrival.token} />;
+
+  const accept = () => {
+    const token = parseJoinPayload(code);
     if (token) proceed(token);
     else setProblem(INVITE_REASON.not_found);
   };
 
-  // Opened from a kasambahai://join?t=... link.
-  const linked = typeof params.t === 'string' && params.t ? params.t : null;
-  const linkToken = parseJoinPayload(linked);
-  useEffect(() => {
-    if (linkToken) proceed(linkToken);
-  }, [linkToken, proceed]);
-  const shownProblem = problem ?? (linked && !linkToken ? INVITE_REASON.not_found : null);
-
-  const denied = permission && !permission.granted && !permission.canAskAgain;
-
   return (
     <Screen title="Join a household" back>
       <Text variant="body" tone="muted">
-        Ask the owner to open Helpers, then Add a helper. Point this phone at the QR code on their screen.
+        Ask the owner to open Helpers, then Add a helper. Point your phone camera at the QR code on their screen and open the link it shows.
+      </Text>
+      <Text variant="body" tone="muted">
+        Kung may QR code na ang may-ari, i-scan ito gamit ang camera ng phone mo.
       </Text>
 
-      {canScan ? (
-        permission?.granted ? (
-          <View style={styles.camera} accessibilityLabel="Camera, looking for a QR code">
-            <CameraView
-              style={StyleSheet.absoluteFill}
-              facing="back"
-              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-              onBarcodeScanned={({ data }) => accept(data)}
-            />
-          </View>
-        ) : denied ? (
-          <Banner
-            tone="waiting"
-            message="The camera is turned off for KasambahAI. Allow it in Settings, or type the code below instead."
-            actionLabel="Open Settings"
-            onAction={() => void Linking.openSettings()}
-          />
-        ) : (
-          <View style={{ gap: space[2] }}>
-            <Text variant="small" tone="muted">
-              The camera is used only to read the QR code. Nothing is recorded.
-            </Text>
-            <Button label="Turn on the camera" icon="camera-outline" onPress={() => void requestPermission()} />
-          </View>
-        )
-      ) : (
-        <Banner tone="info" message="Scanning needs the phone app. In a browser, paste the code shown under the owner's QR." />
-      )}
-
-      {shownProblem ? <Banner message={shownProblem} /> : null}
+      {problem ? <Banner message={problem} /> : null}
 
       <Field
         label="Household code"
-        hint="Shown under the owner's QR code. Use this if the camera cannot read it."
+        hint="Camera not working? Type or paste the code shown under the owner's QR code."
         value={code}
         onChangeText={(t) => {
           setCode(t);
@@ -98,21 +100,26 @@ function JoinScreen() {
         }}
         autoCapitalize="none"
         autoCorrect={false}
-        optional={canScan}
+        autoComplete="off"
+        returnKeyType="go"
+        onSubmitEditing={accept}
       />
-      <Button label="Continue with this code" variant="secondary" disabled={code.trim() === ''} onPress={() => accept(code)} />
+      <Button label="Continue with this code" variant="secondary" disabled={code.trim() === ''} onPress={accept} />
     </Screen>
   );
 }
 
 export default function Join() {
+  const [arrival] = useState(readArrival);
+  useEffect(() => {
+    // The QR token is a bearer capability: take it out of the address bar and history at once.
+    if (typeof window !== 'undefined' && window.location.search) window.history.replaceState({}, '', '/join');
+  }, []);
+  // 'error' is allowed so a scanned code is saved before the start screen shows the problem: a session
+  // that could not load must never cost the helper their Reconnect QR code.
   return (
-    <Gate allow={['signedOut', 'noHousehold']}>
-      <JoinScreen />
+    <Gate allow={['signedOut', 'noHousehold', 'error', 'member']}>
+      <JoinScreen arrival={arrival} />
     </Gate>
   );
 }
-
-const styles = StyleSheet.create({
-  camera: { width: '100%', aspectRatio: 1, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: color.ink },
-});

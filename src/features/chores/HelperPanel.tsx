@@ -1,13 +1,13 @@
 import * as Crypto from 'expo-crypto';
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { canReportProblem } from '@/domain/chores';
 import { LocalPhotoStrip, PermissionNotice, STAGE_LABEL, usePhotoPick, usePhotoUploader } from '@/features/photos';
 import { asApiError, type Occurrence, reportIssue, submitOccurrence } from '@/lib/api';
 import type { LocalPhoto } from '@/lib/media';
-import { theme } from '@/theme';
-import { Banner, Button, LinkButton, Text } from '@/ui/core';
+import { color, theme } from '@/theme';
+import { Banner, Button, Icon, LinkButton, styles as core, Text } from '@/ui/core';
 import { Field, Sheet } from '@/ui/forms';
 import { LocalPhotoPreview } from '@/ui/parts';
 
@@ -107,10 +107,28 @@ export function useHelperPanel(occurrence: Occurrence, onChanged: () => Promise<
       ) : (
         <LocalPhotoStrip photos={photos} label="Your photo" onRemove={busy ? undefined : (uri) => setPhotos((list) => list.filter((p) => p.uri !== uri))} />
       )}
+      {photos.length === 0 && !busy ? (
+        // The empty frame is itself a way to the camera, the same action as Take a photo below.
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="No photo yet. Take a photo."
+          onPress={() => void add('camera')}
+          style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.frame, pressed && { backgroundColor: color.primaryTint }, focused && core.focus]}>
+          <Icon name="camera-outline" size={32} tint={color.primaryInk} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text variant="bodyStrong">No photo yet</Text>
+            <Text variant="small" tone="muted">
+              {occurrence.photo_required ? 'Tap here when the chore is done.' : 'A photo is optional. Tap here to add one.'}
+            </Text>
+          </View>
+        </Pressable>
+      ) : null}
       {photos.length > 0 ? (
-        <Text variant="small" tone="muted">
-          Not sent yet. Check the photo shows the finished chore, then send.
-        </Text>
+        <View style={styles.notSent}>
+          <Text variant="smallStrong" tone="waiting">
+            Not sent yet. Check the photo shows the finished chore, then send.
+          </Text>
+        </View>
       ) : null}
       <PermissionNotice denied={denied} />
       {failure ? (
@@ -161,7 +179,7 @@ export function useHelperPanel(occurrence: Occurrence, onChanged: () => Promise<
 
   const footer =
     photos.length > 0 ? (
-      <Button label={photos.length === 1 ? 'Send photo' : `Send ${photos.length} photos`} icon="send" busyLabel={reporting ? null : busy} onPress={() => void send()} />
+      <Button label={photos.length === 1 ? 'Send photo' : `Send ${photos.length} photos`} icon="send-outline" busyLabel={reporting ? null : busy} onPress={() => void send()} />
     ) : (
       <>
         <Button label="Take a photo" icon="camera-outline" onPress={() => void add('camera')} />
@@ -172,3 +190,20 @@ export function useHelperPanel(occurrence: Occurrence, onChanged: () => Promise<
 
   return { body, footer };
 }
+
+const styles = StyleSheet.create({
+  // Dashed muted-ink edge on white: about 7:1, so the frame reads as a target in daylight.
+  frame: {
+    minHeight: 96,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    padding: space[4],
+    borderRadius: theme.radius.md,
+    borderWidth: theme.border.strong,
+    borderStyle: 'dashed',
+    borderColor: color.controlEdge,
+    backgroundColor: color.surface,
+  },
+  notSent: { backgroundColor: color.waitingTint, borderRadius: theme.radius.md, paddingVertical: space[3], paddingHorizontal: space[4] },
+});

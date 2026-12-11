@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80" fill="none">
+<defs>
+    <linearGradient id="n-a08-bag" x1="14" y1="36" x2="66" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5B742"/>
+      <stop offset="100%" stop-color="#D96B43"/>
+    </linearGradient>
+    <linearGradient id="n-a08-bottle" x1="48" y1="12" x2="64" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#118394"/>
+      <stop offset="100%" stop-color="#062F3A"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="40" cy="68" rx="28" ry="4.8" fill="#1B4D1A" opacity="0.16"/>
+
+  <!-- Leafy greens rising from basket -->
+  <path d="M28 38C17 31 12 22 15 12C24 14 31 22 31 36Z" fill="#2E7434"/>
+  <path d="M32 37C29 22 34 12 44 9C46 21 41 31 34 38Z" fill="#4FA353"/>
+  <path d="M22 37C14 33 9 32 7 36C13 40 18 41 24 40Z" fill="#6BBF6B"/>
+  <path d="M33 35C35 25 37 18 41 13" stroke="#CFEBC4" stroke-width="1.2" stroke-linecap="round"/>
+
+  <!-- Tall dark-teal soy/toyo bottle -->
+  <g transform="translate(47 13)">
+    <rect x="4" y="0" width="7" height="5" rx="1.8" fill="#D96B43"/>
+    <path d="M4.5 5h6l2.5 7v17H2V12Z" fill="url(#n-a08-bottle)"/>
+    <rect x="4" y="15" width="7" height="7" rx="1.5" fill="#FFF6E6"/>
+    <rect x="5.5" y="17.5" width="4" height="2" rx="1" fill="#4CC9D6"/>
+  </g>
+
+  <!-- Two smooth farm eggs + tomato peeking at rim -->
+  <ellipse cx="38" cy="34" rx="5.5" ry="7" fill="#FFF6E6"/>
+  <ellipse cx="46" cy="35" rx="5" ry="6.4" fill="#FDE4A8"/>
+  <circle cx="24" cy="34" r="5.4" fill="#D96B43"/>
+  <circle cx="22.5" cy="32.2" r="1.5" fill="#FFF6E6" opacity="0.7"/>
+
+  <!-- Sculpted woven bayong basket -->
+  <g transform="translate(12 34)">
+    <!-- Twin arched handles -->
+    <path d="M12 6V1a8 8 0 0 1 16 0v5M28 6V1a8 8 0 0 1 16 0v5" stroke="#B24C28" stroke-width="2.8" stroke-linecap="round"/>
+    <!-- Body -->
+    <path d="M2 5h52l-6 23a7 7 0 0 1-6.8 5.2H14.8A7 7 0 0 1 8 28Z" fill="url(#n-a08-bag)"/>
+    <!-- Woven terracotta base accent -->
+    <path d="M6.2 21h43.6L48 28a7 7 0 0 1-6.8 5.2H14.8A7 7 0 0 1 8 28Z" fill="#B24C28" opacity="0.34"/>
+    <!-- Clean diagonal weave texture -->
+    <path d="M8 12h40M9.5 18.5h37M11.5 25h33" stroke="#FFF6E6" stroke-width="1.1" opacity="0.48"/>
+    <path d="M14 7l5 24M28 7l2 25M42 7l-5 24" stroke="#633402" stroke-width="1.15" opacity="0.32"/>
+    <!-- Crisp cream rim -->
+    <rect x="1" y="3" width="54" height="5.5" rx="2.75" fill="#FFF6E6"/>
+    <rect x="3" y="3" width="50" height="1.8" rx="0.9" fill="#FFFFFF" opacity="0.8"/>
+  </g>
+</svg>

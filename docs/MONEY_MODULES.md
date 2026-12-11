@@ -64,3 +64,7 @@ Chore and child-task activity never determine attendance or deductions. Store in
 Verify current applicable Domestic Workers Act/implementing requirements, regional wages, SSS, PhilHealth, Pag-IBIG, leave/13th-month calculations and valid deduction rules with appropriate independent review. See [SOURCES.md](SOURCES.md). No legal rates are assumed here.
 
 Exit: boundary/rounding/duplicate tests and two independently checked parallel payroll periods. No agency filing or remittance integration is included.
+
+## Command validation clarification — 15 November 2026
+
+Mutable chore commands require a non-null expected row version. A repeated command key must match the persisted actor and business details; changed details are rejected with `idempotency_key_reused`, rather than reported as successfully saved. This applies to payment dates/method/references, stock quantities/reasons/notes, shopping quantities/restock choice, chore submission notes/photos/capture time and issue reason/photo. Current authorization remains required. Numeric entry accepts plain digits or correctly grouped thousands separators; ambiguous punctuation must not silently change an amount.

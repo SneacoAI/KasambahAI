@@ -11,14 +11,20 @@
   --color-paper: #FFFFFF;
   /* Cards and sheets: also white, set apart by a hairline rather than by tone. */
   --color-surface: #FFFFFF;
-  /* Resting inputs, unselected chips, photo placeholders: a cool step down from white. */
-  --color-sunken: #EEF2F8;
-  /* Hairlines between rows and around cards. */
-  --color-line: #CFD8E5;
+  /* 30 Nov 2026 (Katuwang Daylight, ADR-027): signed-in screens sit on a sunlit off-white
+     canvas so white cards lift off it without shadows; Welcome and the auth screens use it
+     too. Paper stays white for sheets, cards and the tab bar. Ink 16.3:1, muted ink 6.8:1. */
+  --color-canvas: #F5F8FA;
+  /* Resting inputs, skeleton lines, photo placeholders: a cool step down from white. */
+  --color-sunken: #EAF0F4;
+  /* Hairlines around white cards and between rows (decoration; controls use control-edge). */
+  --color-line: #DCE5EC;
+  /* Edges a control needs to be seen by: inputs, option cards, dashed photo frame. 4.8:1 on white. */
+  --color-control-edge: #64748B;
   /* Body text: blue-black, the calendar's overprint ink. */
   --color-ink: #101A2E;
   /* Secondary text. Must stay 4.5:1 on paper, surface and sunken. */
-  --color-ink-muted: #4E5A6E;
+  --color-ink-muted: #4A586B;
 
   /* --- Colour: the one accent ------------------------------------------- */
   /* Owner decision, 13 Nov 2026: light aquamarine-blue actions (replaces the reference's
@@ -27,32 +33,55 @@
   /* Fills: primary buttons, selected chips, the calendar leaf strip. */
   --color-primary: #4CC9D6;
   --color-primary-pressed: #36B4C4;
-  --color-primary-tint: #DDF5F7;
+  --color-primary-tint: #D8F3F6;
   /* Text and icons on the fill: deep teal, never white (white fails on a light fill). */
   --color-on-primary: #062F3A;
   /* The same hue, deepened, for anything thin on white: numerals, links, outlines,
      the progress bar, the selected tab. */
   --color-primary-ink: #0B6B7A;
+  /* 29 Nov 2026 (John): utility actions such as "Add" are a light, see-through wash of the
+     accent with a deep-teal edge and deep teal text, not a solid capsule. The wash is
+     at most 28% so text stays well above 4.5:1. The edge is 70% so it reads at 3.3:1 on
+     white and the button keeps its outline in daylight (40% was 1.9:1). */
+  --color-primary-wash: rgba(76, 201, 214, 0.16);
+  --color-primary-wash-pressed: rgba(76, 201, 214, 0.3);
+  --color-primary-edge: rgba(11, 107, 122, 0.7);
+
+  /* --- Colour: the focal hero (Katuwang Daylight, 30 Nov 2026) ---------------- */
+  /* One deep-teal panel per dashboard, from the Katuwang Seal. White text 6.2:1, the pale
+     aqua hello 5.3:1, the aqua progress arc 3.1:1 (a graphic; the count is also written). */
+  --color-hero: #0B6B7A;
+  --color-on-hero: #FFFFFF;
+  --color-on-hero-muted: #D8F3F6;
+  --color-hero-track: rgba(255, 255, 255, 0.22);
 
   /* --- Colour: module tiles (client reference: pastel tiles) ------------- */
-  --color-chores: #F4DFE0;
-  --color-chores-ink: #7A1F2E;
-  --color-expenses: #FAE7C6;
-  --color-expenses-ink: #7A4307;
-  --color-pantry: #DDEBD4;
-  --color-pantry-ink: #2C5A28;
-  --color-kids: #DAE6F4;
-  --color-kids-ink: #1F4A80;
+  /* 30 Nov 2026 (Katuwang Daylight): livelier, purposeful module colours. Each fill carries
+     its own deep ink (all 7.6:1 or more). Chores moved off blush so the red family stays
+     for danger only. Module colours never mean a status. */
+  --color-chores: #CFF1F4;
+  --color-chores-ink: #074954;
+  --color-expenses: #FDE4A8;
+  --color-expenses-ink: #633402;
+  --color-pantry: #CFEBC4;
+  --color-pantry-ink: #1B4D1A;
+  --color-kids: #CFE3FC;
+  --color-kids-ink: #153D70;
+  /* 29 Nov 2026: the Helpers tile moved off blush, which sat beside the danger tint, to lavender. */
+  --color-helpers: #E0D6FA;
+  --color-helpers-ink: #3B2273;
 
   /* --- Colour: status. Always paired with a word or icon, never colour alone. */
-  --color-success: #2C5A28;
-  --color-success-tint: #DDEBD4;
+  /* 30 Nov 2026: status tints step apart from the module fills (success is not the pantry
+     green, waiting is not the expenses marigold, info is not the kids blue). */
+  --color-success: #1E5622;
+  --color-success-tint: #D7F0D4;
   --color-waiting: #7A4307;
-  --color-waiting-tint: #FAE7C6;
+  --color-waiting-tint: #FDECC8;
   --color-danger: #9B2318;
-  --color-danger-tint: #F8DDD6;
-  --color-info: #1F4A80;
-  --color-info-tint: #DAE6F4;
+  --color-danger-tint: #FCE1DD;
+  --color-info: #1A4580;
+  --color-info-tint: #DAE9FC;
 
   /* Keyboard and switch-control focus: ink, drawn outside the control with a gap, so it
      is never lost against a blue button. */
@@ -61,16 +90,17 @@
   --color-scrim: rgba(16, 26, 46, 0.45);
 
   /* --- Type ---------------------------------------------------------------- */
-  /* Direction "Agos" (owner's choice, 13 Nov 2026): calm, airy, current.
-     Display: a soft contemporary grotesque for the greeting, headings and the ring figure.
-     Body: a plain grotesque. Both carry the peso sign. */
-  --font-display: "Bricolage Grotesque";
+  /* 29 Nov 2026 (John: the type felt mismatched): one family for everything. Hanken Grotesk
+     (SIL Open Font License, already bundled, carries the peso sign) is plain, open and easy to
+     read for adults on a budget phone. Hierarchy comes from size and weight only. The earlier
+     Bricolage Grotesque display face is no longer used. */
+  --font-display: "Hanken Grotesk";
   --font-body: "Hanken Grotesk";
 
   /* Sizes. The greeting is the loudest thing on a screen; labels are quiet and sentence case. */
-  --size-display: 36px;   /* the greeting and its one-line summary */
-  --size-figure: 44px;    /* the number inside the progress ring, countdowns */
-  --size-heading: 26px;   /* screen titles */
+  --size-display: 30px;   /* the day's one-line summary on a dashboard and the Welcome line */
+  --size-figure: 36px;    /* large totals and countdowns */
+  --size-heading: 24px;   /* screen titles */
   --size-title: 18px;     /* card and sheet titles */
   --size-body: 16px;      /* reading text; never smaller for sentences */
   --size-small: 14px;     /* supporting lines */
@@ -93,14 +123,16 @@
   --space-12: 48px;
 
   /* --- Shape ---------------------------------------------------------------- */
-  /* Soft, generous corners. Three radii, no in-betweens. */
+  /* Soft corners. Three radii, no in-betweens. Capsules are only for chips, status badges and
+     the tab indicator; buttons and date tiles use the smaller radii so they read as controls. */
   --radius-sm: 10px;
   --radius-md: 18px;
   --radius-lg: 28px;
   --radius-pill: 999px;
   --border-hairline: 1px;
   --border-strong: 2px;
-  /* No shadows and no outlines on cards: surfaces are separated by a soft tint and by space. */
+  /* 30 Nov 2026: no shadows. Operational cards are white with a hairline on the canvas;
+     focal and module cards are borderless colour at the large radius. */
 
   /* --- Touch and motion ------------------------------------------------------ */
   /* Helpers use this mid-chore, often one-handed. 48 is the floor, 56 for primary actions. */
@@ -108,4 +140,7 @@
   --tap-primary: 56px;
   --motion-press: 90ms;
   --motion-settle: 200ms;
+  /* Progress rings, week bars and the first-mount fade-and-lift. Never looped. */
+  --motion-reveal: 320ms;
+  --motion-stagger: 35ms;
 }

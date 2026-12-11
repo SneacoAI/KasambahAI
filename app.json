@@ -4,7 +4,7 @@
     "slug": "kasambahai",
     "version": "0.1.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/branding/app-icons/icon-1024.png",
     "scheme": "kasambahai",
     "userInterfaceStyle": "light",
     "backgroundColor": "#FFFFFF",
@@ -16,33 +16,20 @@
       "package": "app.kasambahai.mobile",
       "adaptiveIcon": {
         "backgroundColor": "#4CC9D6",
-        "foregroundImage": "./assets/images/android-icon-foreground.png"
+        "foregroundImage": "./assets/branding/app-icons/android-icon-foreground-1024.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/branding/app-icons/favicon-96.png",
+      "name": "KasambahAI",
+      "description": "Chores, expenses, pantry and kids for one household and its helper.",
+      "themeColor": "#FFFFFF"
     },
     "plugins": [
       "expo-router",
-      "expo-sqlite",
       "expo-font",
-      [
-        "expo-splash-screen",
-        {
-          "backgroundColor": "#FFFFFF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 120
-        }
-      ],
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "KasambahAI uses the camera to scan a household QR code and to take photos of finished chores.",
-          "recordAudioAndroid": false
-        }
-      ],
       [
         "expo-image-picker",
         {

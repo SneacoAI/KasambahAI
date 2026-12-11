@@ -42,7 +42,7 @@ The interview was not run as a conversation: the request said to proceed. These 
 **Mood on arrival:** Helper: get in and out. Owner: mildly anxious, wants reassurance or the one thing that needs her.
 **Devices:** Budget Android first (about 88% of Philippine phones run Android); iPhone for some owners.
 **Accessibility notes:** One-handed use; bright light; large text settings; no meaning by colour alone; no icon-only controls.
-**Supported environment:** Android and iOS phones 320–430pt wide, portrait; system font scale up to 200%; touch, plus keyboard and screen reader on the web build; reduced-motion setting respected; slow mobile data.
+**Supported environment:** browser-only web app (ADR-028) in phone browsers (Android Chrome, iOS Safari) 320–430pt wide, portrait, and desktop browsers; system font scale up to 200%; touch, plus keyboard and screen reader on the web build; reduced-motion setting respected; slow mobile data.
 
 **Personas used:** Field workers leading (worse conditions set the floor), small-business owner flavouring the owner side.
 **The trap to avoid:** the "family organiser" look — soft pastel gradients, friendly mascot, gamified rings — and, for the owner, a dashboard she did not ask for.
@@ -127,9 +127,10 @@ Full register in `docs/research-brief.md`.
 **Navigation:** Owner tabs: Home, Chores (Expenses, Pantry and Kids appear as each module is delivered). Helper tabs: My tasks (Pantry and Kids appear later). Helpers and household settings sit behind the owner's profile button. No tab is shown for a module that does not work yet.
 
 **Flows in this slice:**
-- Owner: welcome → mobile number → code → name household → Home → Helpers → show QR.
-- Helper: welcome → scan QR (or paste code) → name and mobile number → code → join → My tasks.
-- Returning user: welcome → mobile number → code → their own dashboard. The QR is never a login.
+- Owner: welcome → email → email link (tap Continue) or 6-digit code → name household → Home → Helpers → show QR.
+- Helper: phone camera opens the QR link (or welcome → type the code) → name, optional role and mobile number → join → My tasks. No email, password or code to remember.
+- Returning owner: welcome → email → link or code → their own dashboard. A helper stays signed in on their browser; if the session is lost or turned off they see "Access ended on this phone" and ask the owner for a Reconnect QR.
+- (Updated 11 December 2026 for ADR-028; the earlier mobile-number-and-SMS-code flows are retired.)
 - Chore: owner creates (title, bilin, helper, schedule, time, photo rule, review rule, reference photos) → helper opens → camera or gallery → preview → send → done or waiting for review → owner approves or asks for a redo.
 
 **Section justification (helper, My tasks):**
@@ -209,8 +210,9 @@ Full register in `docs/research-brief.md`.
 | Stale edit | "Someone changed this just now. Reload to see the latest." | Reload |
 | Destructive confirmation | Turning off a helper's access, skipping a chore: plain sentence of what happens, reason field where the rule needs one | Confirm or cancel |
 | Undo / recovery | Skipped chore → Restore (owner). Deactivated helper → Restore access (owner). Submissions are never deleted | Owner restores |
-| OTP expired / wrong | "That code is wrong or expired. Check it, or send a new code." | Re-enter or resend |
-| QR expired / used | "This QR code expired. Ask the owner for a new QR." The verified session is kept | Scan a fresh code without re-entering details |
+| Email link or code expired / used | "This link cannot be used" with how long links last | Request a new email link, or type the 6-digit code |
+| QR expired / used | "This QR code expired. Ask the owner for a new QR." | Scan a fresh code |
+| Helper access ended | "Access ended on this phone": the owner turned access off or the helper reconnected elsewhere | Scan a household QR code (Reconnect QR) or go back to start |
 
 **Responsive changes:** Single column at every phone width. At 320pt the leaf and the figure stack vertically and chips scroll sideways. With large system text, rows grow taller and badges drop under the title rather than truncating. On the web build wider than 520px the app is centred in a phone-width column.
 
@@ -235,7 +237,7 @@ Full register in `docs/research-brief.md`.
 
 ## Tech
 
-**Stack:** Expo SDK 58, React Native 0.88.1, React 19.3, TypeScript 6, Expo Router. Supabase (Auth phone OTP, Postgres with RLS, private Storage, one Edge Function).
+**Stack:** Expo SDK 58, React Native 0.88.1, React 19.3, TypeScript 6, Expo Router. Delivered as a static web export (ADR-028). Supabase (Auth with owner email link/code and server-minted helper QR sessions, Postgres with RLS, private Storage, four Edge Functions).
 **Styling:** React Native `StyleSheet` reading `src/theme`, which is generated from `docs/design-tokens.css`.
 **Component library:** none. Icons: Material Community Icons through `@expo/vector-icons` (parts-bin gate: MIT/Apache-2.0, bundled as a font, always paired with a text label, removable by swapping `src/ui/Icon.tsx`).
 **Runtime / package manager versions:** Node 22.14, npm 10.8; versions pinned in `package.json` and `package-lock.json`.
@@ -305,6 +307,58 @@ The owner rejected the first build ("lacks emotion, very straight forward, not e
 
 Checked 14 November 2026 at 375×812 in the in-app browser on the local stack: welcome, owner Home (with and without late work), Chores (Today rail with late items), Helpers tab, add-chore form, helper My tasks. Typecheck, lint and 66 domain/token tests pass. Not re-walked after the restyle: chore detail with photo sending, review sheets, QR invite, inbox, account (their logic is unchanged; only shared styles changed). Not checked: real devices, 320px, large text.
 
+## Calm pass: grounded shell, one type and icon system (29 November 2026)
+
+John's critique of the pushed Agos look, applied on his direct instruction. Where this section and the Agos section above disagree, this section wins. Research: `output/design-preview/ux-principles-research/ux-principles-brief.md` (Neon, cited). Reusable judgement prompt: `C:/Users/johnk/.agents/prompts/ux-design-judgement.md`. Evidence screenshots: `output/design-preview/ui-pass-2026-11-29/`.
+
+Each line is the decision, then the reason. "Source" means a cited principle in the research brief; everything else is this project's inference.
+
+- **Navigation:** the floating dark pill is gone. A plain bar is fixed to the bottom on the white page with one hairline above it. Every tab has an outlined icon and its word; the selected tab has a pale aquamarine indicator behind the icon and a deep-teal bold label (`src/ui/TabBar.tsx`, `TabBar`). Reason: John said it looked AI-made; Source: Material 3 and Apple HIG bottom bars, Jakob's law as a heuristic.
+- **Palette:** mostly light with dark ink for text only. The large aquamarine hero and the dark bar were the competing soft and dark regions; both are removed. Solid aquamarine stays for primary buttons and selected chips. The Helpers tile moved from blush (next to the danger tint) to lavender `#E4DAF8` / `#432B7A` (8.4:1). ADR-020's white page and aquamarine accent are unchanged.
+- **Hero:** the hello, the day in one line (28px) and a 92px house illustration sit in one pale aquamarine panel under the household name and inbox/account controls, with a 56px ring and one short sentence ("4 still to do today."). At 360×800 it ends at about 245px instead of about half the screen. The illustration is hidden at 135% text and above.
+- **Type:** Hanken Grotesk only (SIL OFL, already installed, has ₱). Bricolage is no longer loaded. Sizes: display 28, figure 36, heading 24, title 18 (aligned digits), body 16, small 14, labels 13 semibold. No new font package was added.
+- **Icons and art:** functional icons are MaterialCommunityIcons outline glyphs everywhere (filled `alert`, `check-bold`, `package-variant-closed`, `cloud-alert`, `send`, `cart-plus`, `calendar-plus`, `debug-step-over` replaced). The approved household objects from the asset-led tile (house, towels and spray, receipt and coin pouch, bayong, schoolbooks, teacup) are redrawn in `src/ui/illustrations.tsx` and used only as decoration: the hero, the four Home module tiles and the Home "nothing needs you" line. They are hidden from screen readers. Chore rows, photo proof, expense lists and Kids medicine stay art-free.
+- **Pantry rows:** name with its status badge at the top right; category with the right-aligned amount below it (`StockRow`). Status keeps its word, colour and icon: Out of stock uses `alert-outline` in red, Low stock `arrow-down-circle-outline` in amber; In stock shows no badge. Wrapping follows the room available, not the text size: a long name wraps beside its status, and once the name would be squeezed under about 96pt (a narrow phone, large text, browser zoom) the status or the amount moves under it, still at the right edge.
+- **Buttons:** soft rectangles, not capsules: radius 18 for full-size buttons and 10 for compact ones. Capsules remain only for filter chips, status badges and the tab indicator. Header utility actions ("Add chore", "Add", "Add child") use the new `tint` variant: a 16% aquamarine wash, a deep-teal edge at 70% and deep-teal text (5.5:1; 5.0:1 pressed). The edge is 3.3:1 on white (it was 40%, about 1.9:1), so the outline holds in daylight; the label still identifies the control.
+- **Dates:** the one-time date choice in the chore form and Kids planning is a row of equal 56×72 tiles (weekday or Today/Tmrw, day number, month) with one 8px gap, scrolling sideways (`DateTiles` in `src/ui/forms.tsx`). Day-grouped lists (Chores Upcoming, helper Upcoming, both Kids schedules) use one rhythm, 8px inside a day and 16px between days, with headings such as "Tomorrow · Mon, Nov 30". The Chores filter row is unchanged.
+- **Motion:** ring fill 320ms (was 900ms), confirmation 240ms (was 500ms), press feedback unchanged; the pastel burst on a finished day is removed. Reduced motion still jumps to the end state.
+
+Follow-up fixes after the design critique and independent review (29 November 2026). Checked only in a synthetic web preview at 180, 320 and 360 CSS px, with large text simulated on the web; not on a device.
+
+- **Tab bar at large text:** tabs share the width equally. When a word no longer fits its share (large system text, browser zoom), that tab takes the room it needs and the bar scrolls sideways; labels are never cut off and the selected tab is scrolled into view. Only while tabs sit off an end, a small muted arrow in its own column (with a hairline) marks that end, beside the tabs rather than over them, and the next tab peeks in; a tap on the arrow scrolls that way. The bar tells screen readers it scrolls. With every tab in view there is no arrow, and the five owner tabs (four helper tabs) are equal as before. Tab side padding grows a little with text size so neighbouring words keep a gap.
+- **Home tiles:** one layout for all four: the illustration top right, then the label, an optional detail line, and the status pill at the bottom. The tile's basis is 120 times the text size (up to 2×), so a pair stacks into one column before a word would break: under browser zoom, or from about 1.3× text on a 360pt phone.
+- **Full-width link rows (`LinkRow`):** below 260pt at the person's text size, the icon and arrow move to their own line above the words, so the words wrap between words.
+- **Date tiles:** the row runs to the screen edges; every tile has one width that grows with text size; a chosen or focused tile scrolls fully into view.
+- **Headings:** large text inside a button, tile or radio (date numbers, Pantry amounts, tile labels, expense amounts) no longer announces as a heading.
+- **Reduced motion:** read before anything animates (at once on the web; once at launch on a phone, treated as reduced until known). It also skips the screen fade, the sheet fade and the private-photo fade.
+- **Icons and digits:** `cash-clock`, `cash-check` and `image-broken-variant` are now `receipt-text-clock-outline`, `receipt-text-check-outline` and `image-off-outline`. Times and ₱ amounts in chore lines, link rows and Home tiles use aligned digits.
+- **Wording:** in "due …" lines only Today, Tomorrow and Yesterday are lower case; dates keep their capitals ("due Tue, Dec 1").
+
+Not changed: routes, data, API, permissions, business rules, the Chores filter row and the 520px content width.
+
+## Brand mark: Katuwang Seal (30 November 2026)
+
+John approved logo Concept C; the production kit is in `assets/branding/` (ADR-026). Decision, then reason:
+
+- **Where it appears:** launcher icon, Android adaptive foreground, native splash and web favicon (all from `assets/branding/app-icons/`); the Welcome screen's horizontal lockup; the seal on the start loader. Nowhere on signed-in screens. Reason: John asked for the smallest coherent use; the bottom bar, hero and household name already orient people inside the app, so a logo there would only be chrome.
+- **How it is drawn:** `BrandLockup` and `BrandSeal` in `src/ui/brand.tsx` copy the kit's SVG paths and read the palette tokens (`primary`, `primaryInk`, `ink`). The wordmark is outlined Hanken Grotesk, so it never waits for fonts. The lockup is cropped to the drawn mark so its left edge sits on the 20px text column, is 28px tall (about 190 wide) and shrinks to fit a narrower column. Static, no animation.
+- **Web:** `theme-color` is white to match the page and status bar, not the kit's aquamarine suggestion; description added. The kit's full web pack (`apple-touch-icon`, manifest) is not wired, because `web.output` is `single` and that needs a custom `public/index.html`; left for a later web release.
+- **Unslop polish (light mode):** the rendered screens and UI code were audited against the Unslop signs. Found and fixed: the lockup's built-in canvas margin pushed the seal 6px off the text column; the lockup had a fixed width that would overflow at 200% zoom; the helper's done title "Tapos na. Salamat!" now ends calmly like every other Taglish title. Kept on purpose (approved Calm pass): bold display headings, filter-chip and badge capsules, the Welcome greeting, the 30px tab indicator and the 17px rail-dot offset (exact centring values).
+
+## Katuwang Daylight (30 November 2026)
+
+John reopened the Calm pass: it read as empty and dull, wasted space, had an unattractive Welcome and too few assets. Direction and sources: `output/design-preview/visual-research-v2/research-brief.md`. Decision: ADR-027.
+
+- **Structure colour:** canvas `#F5F8FA`, white cards with a `#DCE5EC` hairline, sunken `#EAF0F4` for inputs and skeletons, control edge `#64748B` (4.8:1) for fields and option cards.
+- **Focal colour:** one deep-teal hero (`#0B6B7A`, white text 6.2:1, pale aqua hello 5.3:1, aqua arc 3.1:1 with the count written inside). Primary buttons stay aqua with deep-teal text.
+- **Owner Home exception (30 November 2026, ADR-027 amendment):** household name in the 24px heading over the date; the hero is a light aqua card with ink headline, teal hello and ring, the whole house drawing, and a white progress inset. Helper Tasks keeps the deep-teal hero.
+- **Module colours:** chores `#CFF1F4`/`#074954`, expenses `#FDE4A8`/`#633402`, pantry `#CFEBC4`/`#1B4D1A`, kids `#CFE3FC`/`#153D70`, helpers `#E0D6FA`/`#3B2273`. Status tints (danger, waiting, success, info) are separate hues and always paired with words.
+- **Type:** Hanken Grotesk only; display and figures in 800 ExtraBold at 30/36px, headings 700.
+- **Illustration:** John chose Neon's Tahanan Cutout pack (`src/ui/household-illustrations.neon-compare.tsx`, sources `assets/household-ui-neon-compare/`) over Sol's baseline pack; A01–A29 are placed by purpose through `src/ui/art.tsx`. Welcome uses Neon's people-free A01 (Sunlit Doorway & Entryway Nook), at most about 28% of the screen height; cropped corner art on the expenses month card and child card; Home module tiles show the whole drawing in its own space, a row above the words on phones and a column to their right from about 480pt (owner Home hero: see the exception above); art steps aside at 135% text and on narrow or zoomed layouts (under about 300pt of width at the person's text size; side-by-side art under 260pt). Hero art sits top-right beside the hello, so status text below never crosses it. Art-free: Medicine, photo proof, receipt review, confirmation sheets. Portrait avatars unused; people are tinted monograms.
+- **Density:** Home attention is one grouped card with one line per row; Expenses' two follow-up rows became a two-up pair; Kids notes carry privacy badges inline; empty states are compact cards with art.
+- **Motion:** `src/ui/motion.tsx` (Reanimated) for press scale 97.5% (90ms in, critically damped spring out), one first-mount settle capped at four 35ms steps (10px rise, opacity 85% to 100%, never starting invisible), week bars growing from a third of their height, and a success mark that springs from 85% scale. Progress rings still ease on the JS thread (`useEased` in `src/ui/parts.tsx`). The Katuwang Seal is never animated. Reduced motion shows end states. No looping, no video.
+- **Unchanged from the Calm pass:** docked labelled tab bar, outline icon family, sideways Chores filters, pantry status at the row's top right with right-aligned quantity, 48/56 tap floors, 520 max width.
+
 ## Verification of the remaining modules (14 November 2026)
 
 Built on the approved Agos look without new design decisions: Expenses, Pantry and shopping, Kids, Home module tiles, inbox links.
@@ -352,6 +406,7 @@ Filled after the build. See the table at the end of this file.
 | 2026-11-13 | — | "Use synthetic names and assets. Do not copy the reference's portraits." | No reference imagery in the app; initials and lettered tiles | Here |
 | 2026-11-13 | — | "Do not stop with static screens or placeholder buttons." | Tabs appear only for working modules | Here (candidate preference: one more mention makes it a rule) |
 | 2026-11-13 | — | "Continue without repeatedly requesting approval for routine local work." | Decision gates recorded as assumptions instead of questions | Here (candidate preference) |
+| 2026-11-30 | Logo concepts, then the production kit | Approved "Concept C (Katuwang Seal)"; "integrate the logo first, then run unslop" | Kit wired into icon, splash, favicon, Welcome lockup and start loader; light Unslop polish | Here |
 
 ## Retro
 

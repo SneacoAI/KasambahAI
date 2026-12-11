@@ -9,7 +9,7 @@ import { shortName } from '@/domain/greeting';
 import { formatQuantity, PANTRY_CATEGORIES, PANTRY_CATEGORY_LABEL, type PantryCategory, parseQuantity, QUANTITY_MESSAGE, STOCK_LABEL, stockState, toMilli } from '@/domain/quantity';
 import { useMembers, useRefreshHousehold } from '@/features/chores/data';
 import { MemberGate } from '@/features/gate';
-import { canUpdateItem, STOCK_TONE, usePantry } from '@/features/pantry/PantryScreen';
+import { canUpdateItem, STOCK_ICON, STOCK_TONE, usePantry } from '@/features/pantry/PantryScreen';
 import { adjustPantryItem, type AdjustReason, archivePantryItem, asApiError, fetchPantryItem, listPantryAdjustments, type PantryItem, savePantryItem, saveShoppingLine, setPantryGrant } from '@/lib/api';
 import { useMember } from '@/lib/session';
 import { theme } from '@/theme';
@@ -125,7 +125,7 @@ function ItemDetail({ item, onChanged }: { item: PantryItem; onChanged: () => Pr
       }>
       <View style={{ gap: space[2] }}>
         <Text variant="figure">{formatQuantity(item.quantity, item.unit)}</Text>
-        <Badge label={STOCK_LABEL[state]} tone={STOCK_TONE[state]} icon={state === 'in' ? 'check' : state === 'out' ? 'alert' : undefined} />
+        <Badge label={STOCK_LABEL[state]} tone={STOCK_TONE[state]} icon={state === 'in' ? 'check-circle-outline' : STOCK_ICON[state]} />
         <Text variant="small" tone="muted">
           {PANTRY_CATEGORY_LABEL[item.category]} · counts as low at {formatQuantity(item.low_threshold, item.unit)} or less
         </Text>
@@ -140,7 +140,7 @@ function ItemDetail({ item, onChanged }: { item: PantryItem; onChanged: () => Pr
         <Button
           label="Add to the shopping list"
           variant="secondary"
-          icon="cart-plus"
+          icon="cart-outline"
           busyLabel={busy === 'Adding…' ? busy : null}
           onPress={() => void run('Adding…', () => saveShoppingLine(workspaceId, { itemId: item.id, label: item.name, quantity: null, assignee: null, note: '' }), 'Added to the shopping list.')}
         />

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
@@ -7,17 +7,24 @@ import QRCode from 'react-native-qrcode-svg';
 import { buildJoinLink, formatCountdown, secondsLeft } from '@/domain/invite';
 import { useMembers, useRefreshHousehold } from '@/features/chores/data';
 import { MemberGate } from '@/features/gate';
-import { asApiError, createInvitation, fetchInvitation, type Invitation, revokeInvitation } from '@/lib/api';
+import { asApiError, createInvitation, createRebindInvitation, fetchInvitation, type Invitation, revokeInvitation } from '@/lib/api';
 import { useMember } from '@/lib/session';
+import { appOrigin } from '@/lib/supabase';
 import { color, theme } from '@/theme';
+import { Art } from '@/ui/art';
 import { Banner, Button, Card, ErrorState, LoadingRows, Screen, Text } from '@/ui/core';
 
 const { space, radius } = theme;
 
-function InviteScreen() {
+/** Join mode adds a new helper. Rebind mode (Reconnect device) signs one existing helper back in on a new or cleared browser. */
+function InviteScreen({ rebindFor }: { rebindFor: string | null }) {
   const { workspaceId, householdName } = useMember();
   const refresh = useRefreshHousehold();
   const members = useMembers();
+  const target = rebindFor ? members.byId.get(rebindFor) : undefined;
+  const targetName = target?.display_name ?? 'your helper';
+  const title = rebindFor ? 'Reconnect device' : 'Add a helper';
+  const [copied, setCopied] = useState(false);
   const [invitation, setInvitation] = useState<Invitation | null>(null);
   const [creating, setCreating] = useState(true);
   const [failure, setFailure] = useState<string | null>(null);
@@ -34,7 +41,7 @@ function InviteScreen() {
     setCancelled(false);
     setShowCode(false);
     try {
-      const next = await createInvitation(workspaceId);
+      const next = rebindFor ? await createRebindInvitation(rebindFor) : await createInvitation(workspaceId);
       setInvitation(next);
       setLeft(secondsLeft(next.expires_at));
     } catch (e) {
@@ -43,7 +50,7 @@ function InviteScreen() {
     } finally {
       setCreating(false);
     }
-  }, [workspaceId]);
+  }, [workspaceId, rebindFor]);
 
   useEffect(() => {
     if (started.current) return;
@@ -76,6 +83,28 @@ function InviteScreen() {
 
   const joined = joinedId ? members.byId.get(joinedId) : undefined;
 
+  // Leaving while a code is still open cancels it, so nobody can use it after the owner looks away.
+  const open = useRef<string | null>(null);
+  useEffect(() => {
+    open.current = invitation && !redeemed && !cancelled && !expired ? invitation.invitation_id : null;
+  }, [invitation, redeemed, cancelled, expired]);
+  useEffect(
+    () => () => {
+      if (open.current) void revokeInvitation(open.current).catch(() => undefined);
+    },
+    [],
+  );
+
+  const link = invitation ? buildJoinLink(appOrigin(), invitation.token) : '';
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+    } catch {
+      setShowCode(true);
+    }
+  };
+
   const cancel = async () => {
     if (!invitation) return;
     setFailure(null);
@@ -89,7 +118,7 @@ function InviteScreen() {
 
   if (creating) {
     return (
-      <Screen title="Add a helper" back>
+      <Screen title={title} back>
         <LoadingRows rows={2} label="Making a QR code" />
       </Screen>
     );
@@ -97,8 +126,19 @@ function InviteScreen() {
 
   if (!invitation) {
     return (
-      <Screen title="Add a helper" back>
+      <Screen title={title} back>
         <ErrorState message={failure ?? 'The QR code could not be made.'} onRetry={() => void create()} />
+      </Screen>
+    );
+  }
+
+  if (redeemed && rebindFor) {
+    return (
+      <Screen title="Device reconnected" back footer={<Button label="Go to Helpers" onPress={() => router.replace('/helpers')} />}>
+        <Banner tone="done" message={`${targetName} is signed in again on the device that scanned the code. Any other browser they used was signed out.`} />
+        <Text variant="body" tone="muted">
+          This QR code is used up.
+        </Text>
       </Screen>
     );
   }
@@ -115,6 +155,9 @@ function InviteScreen() {
             <Button label="Go to Helpers" variant="quiet" onPress={() => router.replace('/helpers')} />
           </>
         }>
+        <View style={{ alignItems: 'center', paddingTop: space[2] }}>
+          <Art slot="joined" width={168} />
+        </View>
         <Banner tone="done" message={`${joined?.display_name ?? 'Your helper'} joined ${householdName}. They are on your Helpers list and can open their own tasks now.`} />
         <Text variant="body" tone="muted">
           This QR code is used up and cannot add anyone else.
@@ -126,7 +169,7 @@ function InviteScreen() {
   const dead = expired || cancelled;
   return (
     <Screen
-      title="Add a helper"
+      title={title}
       back
       footer={
         dead ? (
@@ -136,19 +179,29 @@ function InviteScreen() {
         )
       }>
       <Text variant="body" tone="muted">
-        Ask your helper to open KasambahAI on their phone, tap Scan a household QR code, and point it here.
+        {rebindFor
+          ? `Ask ${targetName} to point their phone camera at this code and open the link. Their tasks and history come back on that phone, and any other browser they used is signed out.`
+          : 'Ask your helper to point their phone camera at this code and open the link. They enter their name, and that is it: no app to install, no email or password.'}
       </Text>
 
-      <Card style={{ alignItems: 'center', gap: space[4] }}>
-        <View style={[styles.qr, dead && { opacity: 0.12 }]} accessible accessibilityLabel={dead ? 'QR code, no longer valid' : `QR code to join ${householdName}`}>
-          <QRCode value={buildJoinLink(invitation.token)} size={232} color={color.ink} backgroundColor={color.surface} ecl="M" />
+      <Card style={styles.qrCard}>
+        <View style={styles.qrBand}>
+          <Text variant="smallStrong" style={{ color: color.onHeroMuted }}>
+            {rebindFor ? `Reconnect ${targetName}` : 'Scan to join'}
+          </Text>
+          <Text variant="title" accessibilityRole="none" numberOfLines={2} style={{ color: color.onHero }}>
+            {householdName}
+          </Text>
+        </View>
+        <View style={[styles.qr, dead && { opacity: 0.12 }]} accessible accessibilityLabel={dead ? 'QR code, no longer valid' : rebindFor ? `QR code to reconnect ${targetName}` : `QR code to join ${householdName}`}>
+          <QRCode value={link} size={232} color={color.ink} backgroundColor={color.surface} ecl="M" />
         </View>
         {dead ? (
-          <Text variant="title" center>
+          <Text variant="title" center style={{ paddingBottom: space[4], paddingHorizontal: space[4] }}>
             {cancelled ? 'This QR code was cancelled' : 'This QR code expired'}
           </Text>
         ) : (
-          <View style={{ alignItems: 'center' }} accessibilityLiveRegion="none">
+          <View style={{ alignItems: 'center', paddingBottom: space[4], paddingHorizontal: space[4] }} accessibilityLiveRegion="none">
             <Text variant="utility" tone="muted">
               Works for
             </Text>
@@ -156,7 +209,7 @@ function InviteScreen() {
               {formatCountdown(left)}
             </Text>
             <Text variant="small" tone="muted" center>
-              One helper, one time. Waiting for them to scan…
+              {rebindFor ? 'One time, for this helper only. Waiting for them to scan…' : 'One helper, one time. Waiting for them to scan…'}
             </Text>
           </View>
         )}
@@ -175,29 +228,38 @@ function InviteScreen() {
               {invitation.token}
             </Text>
             <Text variant="small" tone="muted">
-              Only for a helper whose camera cannot read the QR. Anyone with this code can join until it expires, so share it only with them.
+              Only for a helper whose camera cannot read the QR. They open KasambahAI, tap Scan a household QR code, and type this in. Anyone with this code can use it until it expires, so share it only with them.
             </Text>
           </Card>
         ) : (
-          <Button label="Camera not working? Show the code" variant="quiet" compact onPress={() => setShowCode(true)} />
+          <View style={{ gap: space[1] }}>
+            <Button label="Camera not working? Show the code" variant="quiet" compact onPress={() => setShowCode(true)} />
+            <Button label={copied ? 'Link copied' : 'Copy the link'} variant="quiet" compact icon={copied ? 'check' : 'content-copy'} onPress={() => void copyLink()} />
+          </View>
         )
       ) : null}
 
       <Text variant="small" tone="muted">
-        The QR code holds no names or numbers. Your helper verifies their own mobile number before they can join, and joins without waiting for your approval.
+        {rebindFor
+          ? 'The QR code holds no names or numbers. It works only for this helper, and leaving this screen cancels it.'
+          : 'The QR code holds no names or numbers. Your helper joins without waiting for your approval, and leaving this screen cancels the code.'}
       </Text>
     </Screen>
   );
 }
 
 export default function InviteRoute() {
+  const params = useLocalSearchParams<{ mode?: string; membershipId?: string }>();
+  const rebindFor = params.mode === 'rebind' && typeof params.membershipId === 'string' && params.membershipId ? params.membershipId : null;
   return (
     <MemberGate ownerOnly>
-      <InviteScreen />
+      <InviteScreen key={rebindFor ?? 'join'} rebindFor={rebindFor} />
     </MemberGate>
   );
 }
 
 const styles = StyleSheet.create({
+  qrCard: { alignItems: 'center', gap: space[4], padding: 0, overflow: 'hidden', borderRadius: radius.lg },
+  qrBand: { alignSelf: 'stretch', backgroundColor: color.hero, paddingHorizontal: space[5], paddingVertical: space[4], gap: 2 },
   qr: { padding: space[3], backgroundColor: color.surface, borderRadius: radius.sm },
 });

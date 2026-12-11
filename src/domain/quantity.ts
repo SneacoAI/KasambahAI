@@ -25,10 +25,13 @@ export const PANTRY_CATEGORY_LABEL: Record<PantryCategory, string> = {
 
 /** "2.5" -> 2500. Returns null for anything that is not a non-negative number with at most three decimals. */
 export function toMilli(text: string | number | null | undefined): number | null {
-  const raw = String(text ?? '').trim().replace(/,/g, '');
+  const input = String(text ?? '').trim();
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,3})?$/.test(input)) return null;
+  const raw = input.replace(/,/g, '');
   const m = /^(\d{1,6})(?:\.(\d{1,3}))?$/.exec(raw);
   if (!m) return null;
-  return Number(m[1]) * 1000 + Number((m[2] ?? '').padEnd(3, '0') || '0');
+  const milli = Number(m[1]) * 1000 + Number((m[2] ?? '').padEnd(3, '0') || '0');
+  return milli <= 999999000 ? milli : null; // Same maximum as app.check_quantity.
 }
 
 /** 2500 -> "2.500", the form sent to the server. */

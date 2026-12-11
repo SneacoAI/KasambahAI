@@ -1,30 +1,26 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, inject } from 'vitest';
 
-/**
- * Synthetic people only. These numbers are the local test_otp entries in
- * supabase/config.toml: Auth never sends an SMS to them and accepts the fixed code.
- * That is a local test facility, not a working SMS integration.
- */
+// Synthetic scenario identities. Helper contact details are unrelated to authentication.
 export const PEOPLE = {
-  ownerA: { phone: '+639000000001', otp: '111111', name: 'Marites Dela Cruz' },
-  helperA1: { phone: '+639000000002', otp: '222222', name: 'Ate Lorna' },
-  helperA2: { phone: '+639000000003', otp: '333333', name: 'Ate Nena' },
-  ownerB: { phone: '+639000000004', otp: '444444', name: 'Ramon Bautista' },
-  helperB1: { phone: '+639000000005', otp: '555555', name: 'Kuya Jun' },
-  outsider: { phone: '+639000000006', otp: '666666', name: 'No Household' },
-  spare1: { phone: '+639000000007', otp: '777777', name: 'Ate Divina' },
-  spare2: { phone: '+639000000008', otp: '888888', name: 'Ate Carmela' },
-  // A second pair of households for the module tests (expenses, pantry, Kids), so they do
-  // not depend on what the foundation tests did to households A and B.
-  ownerC: { phone: '+639000000009', otp: '999999', name: 'Liza Mercado' },
-  helperC1: { phone: '+639000000010', otp: '101010', name: 'Ate Belen' },
-  helperC2: { phone: '+639000000011', otp: '111112', name: 'Kuya Dado' },
-  ownerD: { phone: '+639000000012', otp: '121212', name: 'Tess Aquino' },
-  helperD1: { phone: '+639000000013', otp: '131313', name: 'Ate Sol' },
+  ownerA: { email: 'marites@db.kasambahai.local', name: 'Marites Dela Cruz' },
+  helperA1: { contactPhone: '+639000000002', name: 'Ate Lorna' },
+  helperA2: { contactPhone: null, name: 'Ate Nena' },
+  ownerB: { email: 'ramon@db.kasambahai.local', name: 'Ramon Bautista' },
+  helperB1: { contactPhone: null, name: 'Kuya Jun' },
+  outsider: { email: 'outsider@db.kasambahai.local', name: 'No Household' },
+  spare1: { contactPhone: null, name: 'Ate Divina' },
+  ownerC: { email: 'liza@db.kasambahai.local', name: 'Liza Mercado' },
+  helperC1: { contactPhone: null, name: 'Ate Belen' },
+  helperC2: { contactPhone: null, name: 'Kuya Dado' },
+  ownerD: { email: 'tess@db.kasambahai.local', name: 'Tess Aquino' },
+  helperD1: { contactPhone: null, name: 'Ate Sol' },
 } as const;
-export type PersonKey = keyof typeof PEOPLE;
+type PersonKey = keyof typeof PEOPLE;
+type OwnerKey = { [K in PersonKey]: (typeof PEOPLE)[K] extends { email: string } ? K : never }[PersonKey];
+type HelperKey = Exclude<PersonKey, OwnerKey>;
 
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 
@@ -32,29 +28,93 @@ export function anonClient(): SupabaseClient {
   return createClient(inject('supabaseUrl'), inject('anonKey'), options);
 }
 
-/** Service role: test setup and assertions only. The app never holds this key. */
+/** Service role for local test setup and assertions. */
 export function adminClient(): SupabaseClient {
   return createClient(inject('supabaseUrl'), inject('serviceKey'), options);
 }
 
-const sessions = new Map<PersonKey, SupabaseClient>();
+export function sql(statement: string): string {
+  return execFileSync('docker', ['exec', 'supabase_db_kasambahai', 'psql',
+    '-U', 'postgres', '-d', 'postgres', '-At', '-v', 'ON_ERROR_STOP=1', '-c', statement],
+  { encoding: 'utf8' }).trim();
+}
 
-export async function signIn(key: PersonKey): Promise<SupabaseClient> {
+export function clearInvitationRates() {
+  sql('delete from public.invitation_rate_limits');
+}
+
+const sessions = new Map<OwnerKey, SupabaseClient>();
+
+export async function emailSession(email: string, actorType?: 'helper_qr'): Promise<SupabaseClient> {
+  const admin = adminClient();
+  const created = await admin.auth.admin.createUser({
+    email, email_confirm: true, ...(actorType ? { app_metadata: { actor_type: actorType } } : {}),
+  });
+  if (created.error && !['email_exists', 'user_already_exists'].includes(created.error.code ?? '')) {
+    throw new Error(`Local fixture creation failed: ${created.error.code}`);
+  }
+  const link = await admin.auth.admin.generateLink({ type: 'magiclink', email });
+  if (link.error) throw new Error(`Local sign-in link failed: ${link.error.code}`);
+  const client = anonClient();
+  const verified = await client.auth.verifyOtp({ token_hash: link.data.properties.hashed_token, type: 'email' });
+  if (verified.error || !verified.data.session) throw new Error(`Local email verification failed: ${verified.error?.code}`);
+  return client;
+}
+
+export async function signIn(key: OwnerKey): Promise<SupabaseClient> {
   const cached = sessions.get(key);
   if (cached) return cached;
-  const client = anonClient();
-  const person = PEOPLE[key];
-  // The local auth server allows one code request per number per second; wait and retry.
-  let sent = await client.auth.signInWithOtp({ phone: person.phone });
-  for (let attempt = 0; sent.error && /security purposes|rate limit/i.test(sent.error.message) && attempt < 6; attempt++) {
-    await new Promise((resolve) => setTimeout(resolve, 1300));
-    sent = await client.auth.signInWithOtp({ phone: person.phone });
-  }
-  if (sent.error) throw new Error(`OTP request failed for ${key}: ${sent.error.message}`);
-  const verified = await client.auth.verifyOtp({ phone: person.phone, token: person.otp, type: 'sms' });
-  if (verified.error || !verified.data.session) throw new Error(`OTP verify failed for ${key}: ${verified.error?.message}`);
+  const client = await emailSession(PEOPLE[key].email);
   sessions.set(key, client);
   return client;
+}
+
+export async function edge(name: string, body: Record<string, unknown>, client?: SupabaseClient, origin?: string) {
+  const url = new URL(inject('supabaseUrl'));
+  const invitation = name === 'preview-invitation' || name === 'redeem-invitation';
+  if (invitation && (url.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(url.hostname))) {
+    throw new Error('The invitation test header requires a local Supabase API');
+  }
+  const token = client && (await client.auth.getSession()).data.session?.access_token;
+  const res = await fetch(new URL(`/functions/v1/${name}`, url), {
+    method: 'POST',
+    redirect: 'error',
+    headers: {
+      apikey: inject('anonKey'),
+      'Content-Type': 'application/json',
+      ...(invitation ? { 'CF-Connecting-IP': '127.0.0.1' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(origin ? { Origin: origin } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  return { status: res.status, body: (await res.json()) as any, headers: res.headers };
+}
+
+export const previewInvitation = (token: unknown, origin?: string) =>
+  edge('preview-invitation', { token }, undefined, origin);
+export const redeemInvitation = (token: string, profile: Record<string, unknown> = {}) =>
+  edge('redeem-invitation', { token, ...profile });
+
+export async function clientForSession(session: { access_token: string; refresh_token: string }, client = anonClient()) {
+  const { error } = await client.auth.setSession(session);
+  if (error) throw new Error(`Setting QR session failed: ${error.code}`);
+  return client;
+}
+
+export async function setHelperAccess(owner: SupabaseClient, membershipId: string, active: boolean) {
+  const result = await edge('manage-helper-access', { membership_id: membershipId, active }, owner);
+  if (result.status !== 200) throw new Error(`Changing helper access failed: ${result.status} ${result.body.code}`);
+  return result.body;
+}
+
+export async function reconnectHelper(owner: SupabaseClient, membershipId: string, client?: SupabaseClient) {
+  const invite = await call(owner, 'create_rebind_invitation', { p_membership: membershipId });
+  const result = await redeemInvitation(invite.token);
+  if (result.status !== 200 || !result.body.ok) {
+    throw new Error(`Reconnect failed: ${result.status} ${result.body.code ?? result.body.reason}`);
+  }
+  return clientForSession(result.body.session, client);
 }
 
 export async function userId(client: SupabaseClient): Promise<string> {
@@ -79,18 +139,19 @@ export async function expectRefused(promise: PromiseLike<any>, code: string, sta
   if (status) expect(res.status ?? Number(String(res.error.code).replace('PT', ''))).toBe(status);
 }
 
-export async function createHousehold(owner: PersonKey, name: string) {
+export async function createHousehold(owner: OwnerKey, name: string) {
   const client = await signIn(owner);
   const res = await call(client, 'create_workspace', { p_household_name: name, p_display_name: PEOPLE[owner].name });
   return { client, workspaceId: res.workspace_id as string, membershipId: res.membership_id as string };
 }
 
-export async function joinHousehold(ownerClient: SupabaseClient, workspaceId: string, helper: PersonKey) {
+export async function joinHousehold(ownerClient: SupabaseClient, workspaceId: string, helper: HelperKey) {
   const invite = await call(ownerClient, 'create_invitation', { p_workspace: workspaceId });
-  const client = await signIn(helper);
-  const res = await call(client, 'accept_invitation', { p_token: invite.token, p_display_name: PEOPLE[helper].name });
-  if (!res.ok) throw new Error(`join failed for ${helper}: ${res.reason}`);
-  return { client, membershipId: res.membership_id as string, token: invite.token as string };
+  const person = PEOPLE[helper];
+  const result = await redeemInvitation(invite.token, { display_name: person.name, contact_phone: person.contactPhone });
+  if (result.status !== 200 || !result.body.ok) throw new Error(`join failed for ${helper}: ${result.body.code ?? result.body.reason}`);
+  const client = await clientForSession(result.body.session);
+  return { client, membershipId: result.body.membership_id as string, token: invite.token as string };
 }
 
 // --- media -----------------------------------------------------------------
@@ -113,19 +174,8 @@ export async function requestUpload(
   });
 }
 
-export async function finalize(client: SupabaseClient, attachmentId: string) {
-  const { data } = await client.auth.getSession();
-  const res = await fetch(`${inject('supabaseUrl')}/functions/v1/finalize-attachment`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${data.session!.access_token}`,
-      apikey: inject('anonKey'),
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ attachment_id: attachmentId }),
-  });
-  return { status: res.status, body: (await res.json()) as any };
-}
+export const finalize = (client: SupabaseClient, attachmentId: string) =>
+  edge('finalize-attachment', { attachment_id: attachmentId }, client);
 
 /** Full happy path: intent -> upload -> server-side byte verification. Returns the attachment id. */
 export async function uploadPhoto(
@@ -170,18 +220,18 @@ async function ownMembership(client: SupabaseClient): Promise<{ id: string; work
   return (data as { id: string; workspace_id: string } | null) ?? null;
 }
 
-async function ensureOwner(key: PersonKey, name: string) {
+async function ensureOwner(key: OwnerKey, name: string) {
   const client = await signIn(key);
   const existing = await ownMembership(client);
   if (existing) return { client, workspaceId: existing.workspace_id, membershipId: existing.id };
   return createHousehold(key, name);
 }
 
-async function ensureHelper(owner: SupabaseClient, workspaceId: string, key: PersonKey) {
-  const client = await signIn(key);
-  const existing = await ownMembership(client);
-  if (existing) return { client, membershipId: existing.id };
-  return joinHousehold(owner, workspaceId, key);
+async function ensureHelper(owner: SupabaseClient, workspaceId: string, key: HelperKey) {
+  const members = await call<{ membership_id: string; role: string; display_name: string }[]>(owner, 'list_members', { p_workspace: workspaceId });
+  const existing = members.find((member) => member.role === 'helper' && member.display_name === PEOPLE[key].name);
+  if (!existing) return joinHousehold(owner, workspaceId, key);
+  return { client: await reconnectHelper(owner, existing.membership_id), membershipId: existing.membership_id };
 }
 
 /**
@@ -189,6 +239,7 @@ async function ensureHelper(owner: SupabaseClient, workspaceId: string, key: Per
  * creates what is missing and reuses what exists.
  */
 export async function moduleWorld(): Promise<ModuleWorld> {
+  clearInvitationRates();
   const c = await ensureOwner('ownerC', 'Mercado Home');
   const c1 = await ensureHelper(c.client, c.workspaceId, 'helperC1');
   const c2 = await ensureHelper(c.client, c.workspaceId, 'helperC2');

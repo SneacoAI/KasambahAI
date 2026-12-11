@@ -37,7 +37,7 @@ Child selection must be visible. Use a horizontal-scroll tab strip if five tabs 
 
 ## Required states and accessibility
 
-Empty lists, no assignments, validation errors, OTP expiry, expired QR, upload progress/failure, stale edit, removed permission, denied notification permission and reconnect refresh all need visible states. Phase 1 requires online saving; Phase 2 queued state must say saved on device, not synced.
+Empty lists, no assignments, validation errors, expired email link or code, expired QR, access ended on this phone, upload progress/failure, stale edit, removed permission, denied notification permission and reconnect refresh all need visible states. Phase 1 requires online saving; Phase 2 queued state must say saved on device, not synced.
 
 Use readable type, at least approximately 44 CSS-pixel touch targets, icon labels, strong contrast, focus/keyboard support where relevant, screen-reader names and reduced motion. Status must not rely on color/strikethrough alone. Test large text/narrow phones and receipt readability. No public images or sensitive text in notification previews.
 

@@ -3,7 +3,7 @@ import { useCallback, useMemo } from 'react';
 
 import { isDueToday, isUnresolved, type OccurrenceLike } from '@/domain/chores';
 import { addDays, type LocalDate } from '@/domain/dates';
-import { listMembers, listOccurrences, type Member, type Occurrence } from '@/lib/api';
+import { listMembers, listOccurrences, listOpenOccurrencesBefore, type Member, type Occurrence } from '@/lib/api';
 import { useMember } from '@/lib/session';
 
 /** How far back completed work stays listed, and how far ahead chores are generated. */
@@ -13,12 +13,24 @@ const DAYS_AHEAD = 14;
 /**
  * The household's chores as this person may see them. The server filters: an owner
  * receives every chore, a helper only their own.
+ *
+ * For the owner, chores from before the window that are still open (to do, blocked, waiting
+ * for review, sent back) are added, so cross-day work does not drop out of Home and Chores
+ * after 30 days. That extra list is capped at OLDER_OPEN_LIMIT, newest first.
  */
 export function useOccurrences() {
-  const { workspaceId, today } = useMember();
+  const { workspaceId, today, isOwner } = useMember();
   return useQuery({
-    queryKey: ['occurrences', workspaceId, today],
-    queryFn: () => listOccurrences(workspaceId, addDays(today, -DAYS_BACK), addDays(today, DAYS_AHEAD)),
+    queryKey: ['occurrences', workspaceId, today, isOwner],
+    queryFn: async () => {
+      const from = addDays(today, -DAYS_BACK);
+      const [older, recent] = await Promise.all([
+        isOwner ? listOpenOccurrencesBefore(workspaceId, from) : Promise.resolve([] as Occurrence[]),
+        listOccurrences(workspaceId, from, addDays(today, DAYS_AHEAD)),
+      ]);
+      // Oldest first, like the window list.
+      return [...older].reverse().concat(recent);
+    },
     // The other person's phone changes this list; keep it fresh while the screen is open.
     refetchInterval: 20_000,
   });

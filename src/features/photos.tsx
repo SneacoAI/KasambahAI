@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 
 import { choosePhoto, type LocalPhoto, type PickResult, takePhoto, uploadPhoto, type UploadPurpose, type UploadStage } from '@/lib/media';
@@ -37,11 +37,9 @@ export function PermissionNotice({ denied }: { denied: Denied | null }) {
       tone="waiting"
       message={
         camera
-          ? 'The camera is turned off for KasambahAI. Allow it in Settings, or choose a photo from the gallery instead.'
-          : 'Photos are turned off for KasambahAI. Allow them in Settings, or take a new photo with the camera instead.'
+          ? 'This browser blocked the camera. Allow it in the browser’s site settings (the icon next to the address), or choose a photo file instead.'
+          : 'This browser blocked photo access. Allow it in the browser’s site settings (the icon next to the address), or take a new photo instead.'
       }
-      actionLabel="Open Settings"
-      onAction={() => void Linking.openSettings()}
     />
   );
 }

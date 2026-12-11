@@ -1,13 +1,15 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
-import { type ComponentProps, type PropsWithChildren, type ReactNode, useState } from 'react';
+import { type ComponentProps, type PropsWithChildren, type ReactNode, useEffect, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   RefreshControl,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text as RNText,
   type StyleProp,
@@ -19,6 +21,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { color, type TextVariant, theme } from '@/theme';
+
+import { Art, type ArtSlot } from './art';
 
 const { space, radius, border, tap, type } = theme;
 
@@ -38,7 +42,11 @@ const toneColor: Record<Tone, string> = {
 
 export type TextProps = RNTextProps & { variant?: TextVariant; tone?: Tone; center?: boolean };
 
-/** All text goes through here so type roles stay consistent and system font scaling is respected. */
+/**
+ * All text goes through here so type roles stay consistent and system font scaling is respected.
+ * `heading` and `title` announce as headings. Inside a button, a tile or a radio the large text is
+ * only a size, so those callers pass `accessibilityRole="none"`; the control's own label speaks.
+ */
 export function Text({ variant = 'body', tone = 'ink', center, style, ...rest }: TextProps) {
   const heading = variant === 'heading' || variant === 'title';
   return (
@@ -49,6 +57,46 @@ export function Text({ variant = 'body', tone = 'ink', center, style, ...rest }:
       style={[type[variant], { color: toneColor[tone] }, center && styles.center, style]}
     />
   );
+}
+
+// --- Motion preference ------------------------------------------------------------
+
+// Known at once on the web; on a phone the first answer is asked for when the app loads and
+// kept, so later screens start with it instead of animating for a frame before it arrives.
+let reduceMotionKnown: boolean | null =
+  Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    : null;
+if (reduceMotionKnown === null) {
+  void AccessibilityInfo.isReduceMotionEnabled()
+    .then((value) => {
+      reduceMotionKnown = value;
+    })
+    .catch(() => undefined);
+}
+
+/**
+ * True when the person asked their phone for less motion. Animations then jump to their end.
+ * Until the phone has answered it also reads true, so nothing moves before the answer is in.
+ */
+export function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState<boolean | null>(reduceMotionKnown);
+  useEffect(() => {
+    let alive = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((value) => {
+      reduceMotionKnown = value;
+      if (alive) setReduced(value);
+    });
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (value) => {
+      reduceMotionKnown = value;
+      setReduced(value);
+    });
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
+  return reduced ?? true;
 }
 
 // --- Icon ----------------------------------------------------------------------
@@ -70,7 +118,12 @@ export function Icon({ name, size = 22, tint = color.ink }: { name: IconName; si
 
 // --- Button ----------------------------------------------------------------------
 
-type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'dark';
+/**
+ * primary: the screen's main action, solid accent. secondary: outlined. quiet: grey.
+ * tint: a header or utility action such as "Add", a light see-through wash of the accent.
+ * danger: outlined red.
+ */
+type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'tint';
 
 export type ButtonProps = {
   label: string;
@@ -91,11 +144,9 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, bu
   const fg =
     blocked && !busy
       ? color.inkMuted
-      : variant === 'dark'
-        ? color.paper
-        : variant === 'primary'
+      : variant === 'primary'
         ? color.onPrimary
-        : variant === 'secondary'
+        : variant === 'secondary' || variant === 'tint'
           ? color.primaryInk
           : variant === 'danger'
             ? color.danger
@@ -113,14 +164,14 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, bu
         styles.button,
         compact && styles.buttonCompact,
         variant === 'primary' && { backgroundColor: pressed ? color.primaryPressed : color.primary },
-        variant === 'dark' && { backgroundColor: pressed ? color.inkMuted : color.ink },
+        variant === 'tint' && [styles.buttonTint, { backgroundColor: pressed ? color.primaryWashPressed : color.primaryWash }],
         variant === 'secondary' && { backgroundColor: pressed ? color.primaryTint : color.surface, borderColor: color.primaryInk },
-        variant === 'quiet' && { backgroundColor: pressed ? color.line : color.sunken },
+        variant === 'quiet' && [styles.buttonQuiet, { backgroundColor: pressed ? color.sunken : color.surface }],
         variant === 'danger' && { backgroundColor: pressed ? color.dangerTint : color.surface, borderColor: color.danger },
         blocked && !busy && styles.buttonDisabled,
         focused && styles.focus,
       ]}>
-      {busy ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} tint={fg} /> : null}
+      {busy ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} size={compact ? 20 : 22} tint={fg} /> : null}
       <Text variant="bodyStrong" style={{ color: fg, flexShrink: 1 }} center>
         {busy ? busyLabel : label}
       </Text>
@@ -151,7 +202,7 @@ export function IconButton({ icon, label, onPress, badge }: { icon: IconName; la
       accessibilityLabel={badge ? `${label}, ${badge} unread` : label}
       onPress={onPress}
       hitSlop={4}
-      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.iconButton, pressed && { backgroundColor: color.line }, focused && styles.focus]}>
+      style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.iconButton, pressed && { backgroundColor: color.sunken }, focused && styles.focus]}>
       <Icon name={icon} />
       {badge ? (
         <View style={styles.badgeDot}>
@@ -166,38 +217,95 @@ export function IconButton({ icon, label, onPress, badge }: { icon: IconName; la
 
 // --- Chips -----------------------------------------------------------------------
 
-export type ChipOption<T extends string> = { value: T; label: string; count?: number };
+export type ChipOption<T extends string> = { value: T; label: string; count?: number; icon?: IconName };
 
-/** Single-choice filter row. Scrolls sideways when it does not fit, instead of shrinking. */
-export function ChipRow<T extends string>({ options, value, onChange, label }: { options: ChipOption<T>[]; value: T; onChange: (value: T) => void; label: string }) {
+/**
+ * Single-choice filter row. One line that scrolls sideways when it does not fit, never wrapping
+ * or shrinking a label. `bleed` lets a screen-level row run to the screen edges, so a chip cut
+ * off at the edge shows there is more to scroll to; the first and last chips keep the page margin.
+ */
+export function ChipRow<T extends string>({ options, value, onChange, label, bleed }: { options: ChipOption<T>[]; value: T; onChange: (value: T) => void; label: string; bleed?: boolean }) {
+  // Where each chip sits, so a chip reached by keyboard, or chosen from another screen, is
+  // scrolled fully into view instead of being left half off the edge.
+  const scroller = useRef<ScrollViewInstance>(null);
+  const chips = useRef<Record<string, { x: number; width: number }>>({});
+  const view = useRef({ x: 0, width: 0 });
+  const reveal = (key: string) => {
+    const chip = chips.current[key];
+    const { x, width } = view.current;
+    if (!chip || width === 0) return;
+    // Matches the content padding below, so a revealed chip keeps its margin and its focus outline.
+    const margin = bleed ? space[5] : space[1];
+    let next: number | null = null;
+    if (chip.x - margin < x) next = Math.max(0, chip.x - margin);
+    else if (chip.x + chip.width + margin > x + width) next = chip.x + chip.width + margin - width;
+    if (next === null) return;
+    scroller.current?.scrollTo({ x: next, animated: false });
+    // Scroll events arrive later and throttled; record the new offset now so a quick second reveal starts from it.
+    view.current.x = next;
+  };
+  useEffect(() => {
+    reveal(value);
+    // Only when the chosen chip changes; reveal reads the latest layout through refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={label} contentContainerStyle={styles.chipRow}>
+    <ScrollView
+      ref={scroller}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityRole="tablist"
+      accessibilityLabel={label}
+      onLayout={(e) => {
+        view.current.width = e.nativeEvent.layout.width;
+        reveal(value);
+      }}
+      onScroll={(e) => {
+        view.current.x = e.nativeEvent.contentOffset.x;
+      }}
+      scrollEventThrottle={32}
+      style={bleed ? styles.chipRowBleed : styles.chipRowPlain}
+      contentContainerStyle={[styles.chipRow, bleed && styles.chipRowBleedContent]}>
       {options.map((option) => (
-        <Chip
+        <View
           key={option.value}
-          label={option.count === undefined ? option.label : `${option.label} ${option.count}`}
-          selected={option.value === value}
-          onPress={() => onChange(option.value)}
-          role="tab"
-        />
+          onLayout={(e) => {
+            chips.current[option.value] = { x: e.nativeEvent.layout.x, width: e.nativeEvent.layout.width };
+            if (option.value === value) reveal(value);
+          }}>
+          <Chip
+            label={option.count === undefined ? option.label : `${option.label} ${option.count}`}
+            icon={option.icon}
+            selected={option.value === value}
+            onPress={() => onChange(option.value)}
+            onFocus={() => reveal(option.value)}
+            role="tab"
+          />
+        </View>
       ))}
     </ScrollView>
   );
 }
 
-export function Chip({ label, selected, onPress, role = 'button' }: { label: string; selected: boolean; onPress: () => void; role?: 'tab' | 'button' | 'checkbox' }) {
+/**
+ * A filter or choice chip: a white capsule with a hairline on the canvas, filled with the accent
+ * when chosen. An optional outline icon leads the word; the word always carries the meaning.
+ */
+export function Chip({ label, selected, onPress, onFocus, role = 'button', icon }: { label: string; selected: boolean; onPress: () => void; onFocus?: () => void; role?: 'tab' | 'button' | 'checkbox'; icon?: IconName }) {
   return (
     <Pressable
       accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityState={role === 'checkbox' ? { checked: selected } : { selected }}
       onPress={onPress}
+      onFocus={onFocus}
       style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [
         styles.chip,
-        selected && { backgroundColor: color.primary },
-        pressed && { opacity: 0.8 },
+        selected && styles.chipOn,
+        pressed && { backgroundColor: selected ? color.primaryPressed : color.sunken },
         focused && styles.focus,
       ]}>
+      {icon ? <Icon name={icon} size={16} tint={selected ? color.onPrimary : color.inkMuted} /> : null}
       <Text variant="utility" tone={selected ? 'onPrimary' : 'ink'}>
         {label}
       </Text>
@@ -255,11 +363,24 @@ export function Card({ children, style }: PropsWithChildren<{ style?: StyleProp<
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-export function SectionLabel({ children }: { children: string }) {
+/** A quiet section heading. With `count`, the number sits beside it in a small pill. */
+export function SectionLabel({ children, count }: { children: string; count?: number }) {
+  if (count === undefined) {
+    return (
+      <Text variant="utility" tone="muted" accessibilityRole="header">
+        {children}
+      </Text>
+    );
+  }
   return (
-    <Text variant="utility" tone="muted" accessibilityRole="header">
-      {children}
-    </Text>
+    <View style={styles.sectionLabel} accessible accessibilityRole="header" accessibilityLabel={`${children}, ${count}`}>
+      <Text variant="utility" tone="muted">
+        {children}
+      </Text>
+      <View style={styles.countPill}>
+        <Text variant="utility">{String(count)}</Text>
+      </View>
+    </View>
   );
 }
 
@@ -275,7 +396,7 @@ export type ScreenProps = PropsWithChildren<{
   onRefresh?: () => Promise<unknown>;
   scroll?: boolean;
   edges?: ('top' | 'bottom')[];
-  /** Leaves room for the floating tab bar. */
+  /** The screen sits above the tab bar; it keeps a little extra room at the end of the scroll. */
   tabbed?: boolean;
   /** Content runs edge to edge; the screen's own blocks set their padding. */
   bleed?: boolean;
@@ -349,10 +470,20 @@ export function LoadingRows({ rows = 3, label = 'Loading' }: { rows?: number; la
   );
 }
 
-export function EmptyState({ title, body, actionLabel, onAction, icon = 'calendar-blank-outline' }: { title: string; body?: string; actionLabel?: string; onAction?: () => void; icon?: IconName }) {
+/**
+ * Nothing here yet, said plainly, with one way forward. A warm illustration (`art`) anchors the
+ * card where it helps; operational surfaces (medicine, photo proof) pass only an icon.
+ */
+export function EmptyState({ title, body, actionLabel, onAction, icon = 'calendar-blank-outline', art }: { title: string; body?: string; actionLabel?: string; onAction?: () => void; icon?: IconName; art?: ArtSlot }) {
   return (
     <View style={styles.empty}>
-      <Icon name={icon} size={32} tint={color.inkMuted} />
+      {art ? (
+        <Art slot={art} width={104} />
+      ) : (
+        <View style={styles.emptyIcon}>
+          <Icon name={icon} size={28} tint={color.primaryInk} />
+        </View>
+      )}
       <Text variant="title" center>
         {title}
       </Text>
@@ -374,7 +505,13 @@ export function EmptyState({ title, body, actionLabel, onAction, icon = 'calenda
 export function ErrorState({ message, onRetry, permission }: { message: string; onRetry?: () => void; permission?: boolean }) {
   return (
     <View style={styles.empty}>
-      <Icon name={permission ? 'lock-outline' : 'cloud-alert'} size={32} tint={color.danger} />
+      {permission ? (
+        <View style={[styles.emptyIcon, { backgroundColor: color.dangerTint }]}>
+          <Icon name="lock-outline" size={28} tint={color.danger} />
+        </View>
+      ) : (
+        <Art slot="offline" width={88} />
+      )}
       <Text variant="title" center>
         {permission ? 'Not available to you' : 'Could not load this'}
       </Text>
@@ -392,7 +529,7 @@ export function ErrorState({ message, onRetry, permission }: { message: string; 
 
 export const styles = StyleSheet.create({
   center: { textAlign: 'center' },
-  safe: { flex: 1, backgroundColor: color.paper },
+  safe: { flex: 1, backgroundColor: color.canvas },
   frame: { flex: 1, width: '100%', maxWidth: theme.maxContentWidth, alignSelf: 'center' },
   header: {
     flexDirection: 'row',
@@ -404,20 +541,21 @@ export const styles = StyleSheet.create({
     minHeight: tap.primary,
   },
   content: { paddingHorizontal: space[5], paddingTop: space[2], paddingBottom: space[8], gap: space[5] },
-  contentTabbed: { paddingBottom: 124 },
+  contentTabbed: { paddingBottom: space[8] },
   contentBleed: { paddingHorizontal: 0, paddingTop: 0 },
   footer: {
     paddingHorizontal: space[4],
     paddingTop: space[3],
     paddingBottom: space[3],
     gap: space[2],
-    backgroundColor: color.paper,
+    backgroundColor: color.canvas,
   },
+  // Buttons are soft rectangles, not capsules, so they read differently from chips and status badges.
   button: {
     minHeight: tap.primary,
     paddingHorizontal: space[5],
     paddingVertical: space[3],
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     borderWidth: border.strong,
     borderColor: 'transparent',
     flexDirection: 'row',
@@ -425,10 +563,19 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space[2],
   },
-  buttonCompact: { minHeight: tap.min, paddingHorizontal: space[4], paddingVertical: space[2] },
+  buttonCompact: { minHeight: tap.min, paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: radius.sm, gap: space[1] },
+  buttonTint: { borderWidth: border.hairline, borderColor: color.primaryEdge },
   buttonDisabled: { backgroundColor: color.sunken, borderColor: 'transparent' },
+  // Quiet is white with a hairline, so it still reads as a button on the canvas and on sheets.
+  buttonQuiet: { borderWidth: border.hairline, borderColor: color.line },
   focus: Platform.select({
     web: { outlineStyle: 'solid', outlineWidth: border.strong, outlineColor: color.focus, outlineOffset: 2 } as unknown as ViewStyle,
+    default: {},
+  })!,
+  // Controls sitting on the deep-teal hero: the ink ring is only 2.8:1 against teal, so the ring
+  // there is white (6.2:1 on the hero), drawn outside the control with the same gap.
+  focusOnHero: Platform.select({
+    web: { outlineStyle: 'solid', outlineWidth: border.strong, outlineColor: color.onHero, outlineOffset: 2 } as unknown as ViewStyle,
     default: {},
   })!,
   link: { minHeight: tap.min, flexDirection: 'row', alignItems: 'center', gap: space[2], alignSelf: 'flex-start', paddingRight: space[2] },
@@ -438,7 +585,9 @@ export const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: color.sunken,
+    backgroundColor: color.surface,
+    borderWidth: border.hairline,
+    borderColor: color.line,
   },
   badgeDot: {
     position: 'absolute',
@@ -448,19 +597,32 @@ export const styles = StyleSheet.create({
     height: 20,
     paddingHorizontal: 4,
     borderRadius: radius.pill,
-    backgroundColor: color.ink,
+    backgroundColor: color.danger,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipRow: { gap: space[2], paddingRight: space[4] },
+  // A horizontal scroller clips anything outside it, so the content keeps room on every side for the
+  // 2px focus outline drawn 2px out; matching negative margins keep the row where it was in the layout.
+  chipRow: { gap: space[2], paddingVertical: space[1], paddingLeft: space[1], paddingRight: space[4] },
+  chipRowPlain: { marginVertical: -space[1], marginLeft: -space[1], flexGrow: 0 },
+  chipRowBleed: { marginVertical: -space[1], marginHorizontal: -space[5], flexGrow: 0 },
+  // Both sides set explicitly: on the web build a shorthand here loses to chipRow's own paddingRight.
+  chipRowBleedContent: { paddingLeft: space[5], paddingRight: space[5] },
+  sectionLabel: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] },
+  countPill: { minWidth: 24, paddingHorizontal: space[2], paddingVertical: 2, borderRadius: radius.pill, backgroundColor: color.surface, borderWidth: border.hairline, borderColor: color.line, alignItems: 'center' },
   chip: {
     minHeight: tap.min,
     paddingHorizontal: space[4],
     borderRadius: radius.pill,
-    backgroundColor: color.sunken,
+    backgroundColor: color.surface,
+    borderWidth: border.hairline,
+    borderColor: color.line,
+    flexDirection: 'row',
+    gap: space[1] + 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  chipOn: { backgroundColor: color.primary, borderColor: color.primary },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -472,8 +634,11 @@ export const styles = StyleSheet.create({
   },
   banner: { flexDirection: 'row', gap: space[3], padding: space[4], borderRadius: radius.md, alignItems: 'flex-start' },
   bannerAction: { minHeight: tap.min, justifyContent: 'center', alignSelf: 'flex-start' },
+  // Operational cards: white on the daylight canvas, set apart by one hairline, never a shadow.
   card: {
-    backgroundColor: color.sunken,
+    backgroundColor: color.surface,
+    borderWidth: border.hairline,
+    borderColor: color.line,
     borderRadius: radius.md,
     padding: space[4],
     gap: space[3],
@@ -481,21 +646,28 @@ export const styles = StyleSheet.create({
   empty: {
     alignItems: 'center',
     gap: space[2],
-    paddingVertical: space[8],
+    paddingTop: space[5],
+    paddingBottom: space[6],
     paddingHorizontal: space[5],
-    backgroundColor: color.sunken,
+    backgroundColor: color.surface,
+    borderWidth: border.hairline,
+    borderColor: color.line,
     borderRadius: radius.lg,
   },
+  emptyIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: color.primaryTint, alignItems: 'center', justifyContent: 'center', marginBottom: space[1] },
   skeletonRow: {
     flexDirection: 'row',
     gap: space[3],
     alignItems: 'center',
     padding: space[4],
-    backgroundColor: color.sunken,
+    minHeight: 68,
+    backgroundColor: color.surface,
+    borderWidth: border.hairline,
+    borderColor: color.line,
     borderRadius: radius.md,
   },
-  skeletonThumb: { width: 14, height: 14, borderRadius: 7, backgroundColor: color.line },
-  skeletonLine: { height: 14, borderRadius: radius.sm, backgroundColor: color.line },
+  skeletonThumb: { width: 40, height: 40, borderRadius: radius.sm, backgroundColor: color.sunken },
+  skeletonLine: { height: 14, borderRadius: radius.sm, backgroundColor: color.sunken },
 });
 
 export type { TextStyle };

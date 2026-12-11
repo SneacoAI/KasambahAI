@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+<defs>
+    <linearGradient id="n-a12-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EDE7FC"/>
+      <stop offset="100%" stop-color="#C4B3F4"/>
+    </linearGradient>
+    <clipPath id="n-a12-clip">
+      <circle cx="32" cy="32" r="28"/>
+    </clipPath>
+  </defs>
+  <circle cx="32" cy="32" r="28" fill="url(#n-a12-bg)"/>
+  <g clip-path="url(#n-a12-clip)">
+    <!-- Shoulder-length wavy back hair -->
+    <path d="M14.5 45c-1-9.5.5-21 4.5-27 3-5 8-7 13-7s10 2 13 7c4 6 5.5 17.5 4.5 27Z" fill="#1B2336"/>
+    <!-- Shoulders: marigold cardigan over cream tee -->
+    <path d="M10 62c2-11 10-17 22-17s20 6 22 17Z" fill="#F5B742"/>
+    <path d="M24 46l8 16 8-16Z" fill="#FFF6E6"/>
+    <path d="M24 46l8 16 8-16" stroke="#CC861C" stroke-width="1.1" opacity="0.45"/>
+    <!-- Neck -->
+    <rect x="27.5" y="36" width="9" height="11" rx="4" fill="#DDA984"/>
+    <path d="M27.5 38c2.8 3.2 6.4 3.4 9 1.6V36h-9Z" fill="#BC825C" opacity="0.4"/>
+    <!-- Face -->
+    <path d="M20.5 26c0-7.5 5-12 11.5-12s11.5 4.5 11.5 12c0 8.2-4.8 14-11.5 14S20.5 34.2 20.5 26Z" fill="#EEC49E"/>
+    <!-- Side-swept bangs -->
+    <path d="M19 25.5c1-8.5 6.8-13 13.5-13 6 0 11 4.2 11.5 12-4-4-10-6.2-16.5-5.2-3.6.5-6.2 2.8-8.5 6.2Z" fill="#1B2336"/>
+    <!-- Warm cheeks -->
+    <ellipse cx="25.2" cy="31" rx="2.4" ry="1.4" fill="#D96B43" opacity="0.22"/>
+    <ellipse cx="38.8" cy="31" rx="2.4" ry="1.4" fill="#D96B43" opacity="0.22"/>
+    <!-- Sleek editorial eyeglasses -->
+    <rect x="22.4" y="23.6" width="8.2" height="6" rx="3" fill="#FFFFFF" opacity="0.34" stroke="#0B6B7A" stroke-width="1.2"/>
+    <rect x="33.4" y="23.6" width="8.2" height="6" rx="3" fill="#FFFFFF" opacity="0.34" stroke="#0B6B7A" stroke-width="1.2"/>
+    <path d="M30.6 26.2h2.8" stroke="#0B6B7A" stroke-width="1.15"/>
+    <!-- Eyes & gentle smile -->
+    <circle cx="26.6" cy="26.6" r="1.3" fill="#101A2E"/>
+    <circle cx="37.4" cy="26.6" r="1.3" fill="#101A2E"/>
+    <path d="M28.8 34c2 1.7 4.4 1.7 6.4 0" stroke="#8C4930" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+  <circle cx="32" cy="32" r="27.3" stroke="#FFFFFF" stroke-width="1.2" opacity="0.5"/>
+</svg>

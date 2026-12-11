@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88" fill="none">
+<defs>
+    <linearGradient id="n-a03-halo" x1="16" y1="12" x2="76" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF6E6"/>
+      <stop offset="100%" stop-color="#FDE4A8"/>
+    </linearGradient>
+    <linearGradient id="n-a03-bag" x1="30" y1="44" x2="76" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5B742"/>
+      <stop offset="100%" stop-color="#D96B43"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="46" cy="44" r="32" fill="url(#n-a03-halo)"/>
+  <ellipse cx="45" cy="76" rx="28" ry="4.5" fill="#062F3A" opacity="0.12"/>
+
+  <!-- Tilted crisp peso receipt -->
+  <g transform="translate(12 12) rotate(-10 19 25)">
+    <path d="M2 3h35a2 2 0 0 1 2 2v44l-4.5-3-4.5 3-4.5-3-4.5 3-4.5-3-4.5 3-4.5-3-4.5 3V5a2 2 0 0 1 2-2Z" fill="#062F3A" opacity="0.10" transform="translate(2 2)"/>
+    <path d="M2 3h35a2 2 0 0 1 2 2v44l-4.5-3-4.5 3-4.5-3-4.5 3-4.5-3-4.5 3-4.5-3-4.5 3V5a2 2 0 0 1 2-2Z" fill="#FFFFFF"/>
+    <path d="M2 3h35a2 2 0 0 1 2 2v9H0V5a2 2 0 0 1 2-2Z" fill="#D8F3F6"/>
+    <!-- Peso sign badge -->
+    <circle cx="13" cy="24" r="7" fill="#0B6B7A"/>
+    <path d="M11 28.5V19.5h3.2a2.6 2.6 0 0 1 0 5.2H11M9.5 21.5h6.5M9.5 23.6h6.5" stroke="#FFFFFF" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Receipt line items -->
+    <rect x="23" y="20" width="11" height="2.4" rx="1.2" fill="#0B6B7A" opacity="0.7"/>
+    <rect x="23" y="25" width="8" height="2.4" rx="1.2" fill="#4CC9D6"/>
+    <rect x="8" y="35" width="16" height="2.2" rx="1.1" fill="#64748B" opacity="0.45"/>
+    <rect x="27" y="35" width="7" height="2.2" rx="1.1" fill="#0B6B7A" opacity="0.7"/>
+  </g>
+
+  <!-- Leafy greens peeking from bayong -->
+  <g transform="translate(46 22)">
+    <path d="M14 28C5 23 1 16 3 8C11 9 16 15 16 27Z" fill="#2E7434"/>
+    <path d="M16 27C14 14 19 5 28 2C30 12 26 22 18 28Z" fill="#4FA353"/>
+    <path d="M18 29C23 20 30 16 36 17C33 25 27 29 19 30Z" fill="#6BBF6B"/>
+    <path d="M16 28C17 19 20 12 25 7" stroke="#CFEBC4" stroke-width="1.1" stroke-linecap="round"/>
+    <circle cx="8" cy="21" r="4" fill="#D96B43"/>
+    <circle cx="7" cy="19.8" r="1.2" fill="#FFF6E6" opacity="0.7"/>
+  </g>
+
+  <!-- Sculpted woven bayong basket -->
+  <g transform="translate(30 40)">
+    <!-- Twin handles -->
+    <path d="M11 10V5a7 7 0 0 1 14 0v5M25 10V5a7 7 0 0 1 14 0v5" stroke="#B24C28" stroke-width="2.6" stroke-linecap="round"/>
+    <!-- Basket body -->
+    <path d="M2 10h44l-5 21a6 6 0 0 1-5.8 4.6H12.8A6 6 0 0 1 7 31Z" fill="url(#n-a03-bag)"/>
+    <!-- Woven terracotta band & geometric stripes -->
+    <path d="M5.5 24h37l-1.5 7a6 6 0 0 1-5.8 4.6H12.8A6 6 0 0 1 7 31Z" fill="#B24C28" opacity="0.34"/>
+    <path d="M8 16h32M9 22h30M11 28h26" stroke="#FFF6E6" stroke-width="1.1" opacity="0.45"/>
+    <path d="M13 12l4 21M24 12l2 22M35 12l-4 21" stroke="#633402" stroke-width="1.15" opacity="0.32"/>
+    <!-- Crisp cream woven rim -->
+    <rect x="1" y="8" width="46" height="5" rx="2.5" fill="#FFF6E6"/>
+    <rect x="3" y="8" width="42" height="1.6" rx="0.8" fill="#FFFFFF" opacity="0.8"/>
+  </g>
+</svg>

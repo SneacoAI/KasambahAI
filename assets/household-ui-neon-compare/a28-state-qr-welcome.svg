@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="88" viewBox="0 0 120 88" fill="none">
+<defs>
+    <linearGradient id="n-a28-door" x1="36" y1="10" x2="84" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF6E6"/>
+      <stop offset="100%" stop-color="#FDE4A8"/>
+    </linearGradient>
+    <linearGradient id="n-a28-p1" x1="20" y1="26" x2="46" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#118394"/>
+      <stop offset="100%" stop-color="#062F3A"/>
+    </linearGradient>
+    <linearGradient id="n-a28-p2" x1="74" y1="30" x2="100" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8C6DD7"/>
+      <stop offset="100%" stop-color="#5A3EA6"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="60" cy="77" rx="44" ry="5" fill="#062F3A" opacity="0.12"/>
+
+  <!-- Sunlit arched doorway (echoing Katuwang Seal) -->
+  <path d="M36 74V36a24 24 0 0 1 48 0v38Z" fill="#D96B43"/>
+  <path d="M41 74V37a19 19 0 0 1 38 0v37Z" fill="url(#n-a28-door)"/>
+  <!-- Open inner door angled warmly -->
+  <path d="M66 19l13 7v48H66Z" fill="#0B6B7A"/>
+  <circle cx="69.5" cy="49" r="1.6" fill="#F5B742"/>
+
+  <!-- Glowing dotted aqua QR bridge arc -->
+  <path d="M51 35c5-4 13-4 18 0" stroke="#4CC9D6" stroke-width="2" stroke-dasharray="2.5 3.5" stroke-linecap="round"/>
+  <path d="M60 22l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4Z" fill="#F5B742"/>
+
+  <!-- Left Phone (Owner QR code) -->
+  <g transform="translate(22 28) rotate(-14 13 20)">
+    <rect x="0" y="0" width="26" height="40" rx="5.5" fill="url(#n-a28-p1)"/>
+    <rect x="3" y="4" width="20" height="29" rx="2.5" fill="#FFFFFF"/>
+    <rect x="5.5" y="7.5" width="15" height="15" rx="2" fill="#D8F3F6"/>
+    <path d="M7.5 11.5V9.5h2M16.5 9.5h2v2M7.5 18.5v2h2M18.5 18.5v2h-2" stroke="#0B6B7A" stroke-width="1.3" stroke-linecap="round"/>
+    <rect x="10" y="12" width="3" height="3" rx="0.5" fill="#062F3A"/>
+    <rect x="14.2" y="12" width="2.4" height="2.4" rx="0.5" fill="#0B6B7A"/>
+    <rect x="10" y="16" width="2.4" height="2.4" rx="0.5" fill="#0B6B7A"/>
+    <rect x="13.8" y="15.8" width="2.8" height="2.8" rx="0.5" fill="#4CC9D6"/>
+    <rect x="9" y="35.5" width="8" height="1.8" rx="0.9" fill="#4CC9D6" opacity="0.75"/>
+  </g>
+
+  <!-- Left Hand & deep-teal sleeve cuff -->
+  <path d="M9 65l12-12c3-3 6-2 7 1l2 4 7 4c3 2 2 6-1 8l-8 5c-5 3-11 2-15-2Z" fill="#E4B08A"/>
+  <path d="M6 66l11 10-4 5-10-9Z" fill="#0B6B7A"/>
+
+  <!-- Right Phone (Helper scanner frame) -->
+  <g transform="translate(72 30) rotate(14 13 20)">
+    <rect x="0" y="0" width="26" height="40" rx="5.5" fill="url(#n-a28-p2)"/>
+    <rect x="3" y="4" width="20" height="29" rx="2.5" fill="#FFFFFF"/>
+    <rect x="5.5" y="7.5" width="15" height="20" rx="2" fill="#4CC9D6" opacity="0.28"/>
+    <path d="M8.5 14V11h3M14.5 11h3v3M8.5 21v3h3M17.5 21v3h-3" stroke="#0B6B7A" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="13" cy="17.5" r="3.4" fill="#4FA353"/>
+    <path d="M11.6 17.5l1 1 2-2.1" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="9" y="35.5" width="8" height="1.8" rx="0.9" fill="#E0D6FA" opacity="0.8"/>
+  </g>
+
+  <!-- Right Hand & sky-blue sleeve cuff -->
+  <path d="M111 67l-11-11c-3-3-6-2-7 1l-2 4-7 4c-3 2-2 6 1 8l8 5c5 3 11 2 15-2Z" fill="#CE8E66"/>
+  <path d="M114 68l-11 9 4 5 10-8Z" fill="#5CA4E8"/>
+</svg>

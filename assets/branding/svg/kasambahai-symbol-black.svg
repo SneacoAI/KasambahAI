@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">KasambahAI Katuwang Seal symbol (one-colour black)</title>
+  <g id="symbol">
+    <path id="canopy" fill="#000000" d="M24 68 A44 44 0 0 1 68 24 L188 24 A44 44 0 0 1 232 68 L232 118.19 A8 8 0 0 1 220 125.12 L133 74.89 A10 10 0 0 0 123 74.89 L36 125.12 A8 8 0 0 1 24 118.19 Z"/>
+    <path id="home-body" fill="#000000" d="M24 166.66 A8 8 0 0 1 28 159.74 L123 104.89 A10 10 0 0 1 133 104.89 L228 159.74 A8 8 0 0 1 232 166.66 L232 188 A44 44 0 0 1 188 232 L161 232 A8 8 0 0 1 153 224 L153 179 A25 25 0 0 0 103 179 L103 224 A8 8 0 0 1 95 232 L68 232 A44 44 0 0 1 24 188 Z"/>
+  </g>
+</svg>

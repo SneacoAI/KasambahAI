@@ -32,7 +32,7 @@ export function ExpenseForm({ fix }: { fix?: Expense }) {
   const [description, setDescription] = useState(was?.description ?? '');
   const [merchant, setMerchant] = useState(was?.merchant ?? '');
   const [date, setDate] = useState(was?.purchase_date ?? today);
-  const [otherDate, setOtherDate] = useState('');
+  const [otherDate, setOtherDate] = useState(was && was.purchase_date !== today && was.purchase_date !== addDays(today, -1) ? was.purchase_date : '');
   const [receipts, setReceipts] = useState<LocalPhoto[]>([]);
   const [noReceipt, setNoReceipt] = useState(was?.no_receipt_reason ?? '');
   const [errors, setErrors] = useState<Errors>({});
@@ -80,7 +80,7 @@ export function ExpenseForm({ fix }: { fix?: Expense }) {
     } catch (e) {
       const error = asApiError(e).app;
       if (error.kind !== 'network') key.current = Crypto.randomUUID();
-      setFailure(receipts.length > 0 && error.kind === 'network' ? `${error.message} Nothing was sent; your photos are kept here.` : error.message);
+      setFailure(error.kind === 'network' ? `${error.message} We could not confirm the save. Retry the same details before starting another expense; your entries are kept here.` : error.message);
     } finally {
       setBusy(null);
     }
@@ -156,7 +156,7 @@ export function ExpenseForm({ fix }: { fix?: Expense }) {
           value={otherDate}
           onChangeText={(t) => {
             setOtherDate(t);
-            if (isLocalDate(t.trim())) setDate(t.trim());
+            setDate(t.trim() || today);
             setErrors((e) => ({ ...e, date: undefined }));
           }}
           error={errors.date}

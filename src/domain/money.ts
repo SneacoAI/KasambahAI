@@ -6,7 +6,11 @@ export const MAX_CENTAVOS = 10_000_000_000;
 
 /** "850", "1,250.50", "₱ 85.5" -> centavos, or null when it is not a valid amount. */
 export function parsePesoInput(input: string): number | null {
-  const raw = (input ?? '').replace(/[₱\s,]/g, '');
+  const text = (input ?? '').trim().replace(/^₱\s*/, '');
+  // Separators are formatting, not arbitrary characters to discard: "1,5" is
+  // ambiguous and must never silently become fifteen pesos.
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(text)) return null;
+  const raw = text.replace(/,/g, '');
   const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(raw);
   if (!m) return null;
   const centavos = Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0') || '0');

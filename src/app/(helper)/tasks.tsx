@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { canSubmit, type HelperFilter, isUnresolved, matchesHelperFilter } from '@/domain/chores';
-import { formatTime, relativeDay } from '@/domain/dates';
+import { formatTime } from '@/domain/dates';
 import { greeting, helperDayLine } from '@/domain/greeting';
 import { sortForList, useOccurrences, useRefreshHousehold } from '@/features/chores/data';
 import { MemberGate } from '@/features/gate';
@@ -11,12 +11,15 @@ import { HeaderActions } from '@/features/header';
 import { asApiError, type Occurrence } from '@/lib/api';
 import { useMember } from '@/lib/session';
 import { color, theme } from '@/theme';
-import { Banner, Button, ChipRow, EmptyState, ErrorState, LoadingRows, Screen, SectionLabel, Text } from '@/ui/core';
-import { ChoreRow, DaySummary, Hero } from '@/ui/parts';
+import { Banner, ChipRow, EmptyState, ErrorState, Icon, LoadingRows, Screen, SectionLabel, styles as core, Text } from '@/ui/core';
+import { Tappable } from '@/ui/motion';
+import { ChoreRow, DayGroups, dayHeading, DayList, DaySummary, dueDay, Hero } from '@/ui/parts';
 
-const { space } = theme;
+const { space, radius, tap } = theme;
 const FILTERS: HelperFilter[] = ['today', 'upcoming', 'completed'];
 const LABEL: Record<HelperFilter, string> = { today: 'Today', upcoming: 'Upcoming', completed: 'Completed' };
+
+const FILTER_ICON = { today: 'clock-outline', upcoming: 'calendar-outline', completed: 'check-circle-outline' } as const;
 
 const EMPTY: Record<HelperFilter, { title: string; body: string }> = {
   today: { title: 'Wala nang gawain ngayon.', body: 'Nothing is left for today. New chores from the owner will appear here.' },
@@ -72,34 +75,49 @@ function MyTasks() {
         actions={<HeaderActions />}>
         {occurrences.isPending ? null : (
           <DaySummary done={doneToday} total={todays.length}>
-            {next ? (
-              <>
-                <Text variant="smallStrong" style={{ color: color.onPrimary }}>
-                  Next
-                </Text>
-                <Text variant="title" style={{ color: color.onPrimary }}>
-                  {next.title}
-                </Text>
-                <Text variant="small" style={{ color: color.onPrimary }}>
-                  Due {relativeDay(next.local_date, today).toLowerCase()} {formatTime(next.due_local_time)}
-                </Text>
-                <Button label="Open" variant="dark" compact icon="arrow-right" onPress={() => open(next)} />
-              </>
-            ) : (
-              <Text variant="bodyStrong" style={{ color: color.onPrimary }}>
-                {todays.length > 0 ? 'Salamat. Nothing more to do now.' : 'Nothing assigned for today. New chores will appear here.'}
-              </Text>
-            )}
+            <Text variant="bodyStrong" style={{ color: color.onHero }}>
+              {todays.length > 0 && doneToday < todays.length
+                ? `${doneToday} of ${todays.length} done today.`
+                : next
+                  ? 'Still open from earlier days.'
+                  : todays.length > 0
+                    ? 'Salamat. Nothing more to do now.'
+                    : 'Nothing assigned for today.'}
+            </Text>
           </DaySummary>
         )}
+        {next ? (
+          // The next chore, one tap away: a white card inside the teal panel.
+          <Tappable
+            accessibilityRole="button"
+            accessibilityLabel={`Next: ${next.title}. Due ${dueDay(next.local_date, today)} ${formatTime(next.due_local_time)}. Open`}
+            onPress={() => open(next)}
+            style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.next, pressed && { backgroundColor: color.primaryTint }, focused && core.focusOnHero]}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="utility" tone="primary" style={theme.tabular}>
+                Next · due {dueDay(next.local_date, today)} {formatTime(next.due_local_time)}
+              </Text>
+              <Text variant="title" accessibilityRole="none">
+                {next.title}
+              </Text>
+            </View>
+            <View style={styles.nextGo}>
+              <Text variant="bodyStrong" tone="onPrimary">
+                Open
+              </Text>
+              <Icon name="arrow-right" size={20} tint={color.onPrimary} />
+            </View>
+          </Tappable>
+        ) : null}
       </Hero>
 
-      <View style={{ paddingHorizontal: space[5], gap: space[5] }}>
+      <View style={{ paddingHorizontal: space[5], paddingTop: space[3], gap: space[4] }}>
       <ChipRow
+        bleed
         label="Filter my tasks"
         value={filter}
         onChange={setFilter}
-        options={FILTERS.map((f) => ({ value: f, label: LABEL[f], count: f === 'today' ? mine.filter((o) => matchesHelperFilter(o, 'today', today)).length : undefined }))}
+        options={FILTERS.map((f) => ({ value: f, label: LABEL[f], icon: FILTER_ICON[f], count: f === 'today' ? mine.filter((o) => matchesHelperFilter(o, 'today', today)).length : undefined }))}
       />
       {occurrences.isPending ? (
         <LoadingRows rows={3} label="Loading your chores" />
@@ -109,16 +127,21 @@ function MyTasks() {
         <>
           {occurrences.isError ? <Banner tone="waiting" message="Could not refresh. This list may be a little old." actionLabel="Try again" onAction={() => void occurrences.refetch()} /> : null}
           {shown.length === 0 ? (
-            <EmptyState title={mine.length === 0 ? 'Wala pang naka-assign.' : EMPTY[filter].title} body={mine.length === 0 ? 'Makikita mo rito ang mga gawain mo. Nothing is assigned to you yet.' : EMPTY[filter].body} />
+            <EmptyState art={filter === 'today' || mine.length === 0 ? 'allClear' : 'chores'} title={mine.length === 0 ? 'Wala pang naka-assign.' : EMPTY[filter].title} body={mine.length === 0 ? 'Makikita mo rito ang mga gawain mo. Nothing is assigned to you yet.' : EMPTY[filter].body} />
           ) : groups ? (
-            groups.map(([date, list]) => (
-              <View key={date} style={{ gap: space[2] }}>
-                <SectionLabel>{relativeDay(date, today)}</SectionLabel>
-                {list.map((o, i) => row(o, i, list, true))}
-              </View>
-            ))
+            <DayList>
+              {groups.map(([date, list]) => (
+                <View key={date} style={{ gap: space[2] }}>
+                  <SectionLabel count={list.length}>{dayHeading(date, today)}</SectionLabel>
+                  {list.map((o, i) => row(o, i, list, true))}
+                </View>
+              ))}
+            </DayList>
+          ) : filter === 'today' ? (
+            // Today reads in parts of the day; anything still open from earlier days leads.
+            <DayGroups items={shown} today={today} renderRow={(o, i, list) => row(o, i, list, true)} />
           ) : (
-            <View style={{ gap: space[2] }}>{shown.map((o, i) => row(o, i, shown, filter === 'today'))}</View>
+            <View style={{ gap: space[2] }}>{shown.map((o, i) => row(o, i, shown, false))}</View>
           )}
         </>
       )}
@@ -137,3 +160,8 @@ export default function Tasks() {
     </MemberGate>
   );
 }
+
+const styles = StyleSheet.create({
+  next: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], paddingLeft: space[4], backgroundColor: theme.color.surface, borderRadius: radius.md },
+  nextGo: { minHeight: tap.min, flexDirection: 'row', alignItems: 'center', gap: space[1], paddingHorizontal: space[3], borderRadius: radius.sm, backgroundColor: theme.color.primary },
+});

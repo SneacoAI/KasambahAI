@@ -8,7 +8,11 @@ Owner creates an item with name, optional image/category, quantity, unit and low
 
 Stock state is derived: zero = Out of stock; above zero and <= threshold = Low stock; above threshold = In stock. Home Low Stock counts low plus out-of-stock active items, not shopping lines. Display unit alongside every quantity. Support exact decimals for kg/liter and whole quantities where configured; no automatic unit conversion. Example: 0.5 kg and 500 g are not merged without an explicit conversion feature.
 
-Owner can grant a helper particular items or categories to view/update. Item creation needs explicit permission in a permitted category. Helpers cannot grant themselves access. Quantity changes record before/after, reason, actor, server time, expected version and command key. Reject negative final quantity and stale conflicting updates.
+Owners manage pantry item metadata, archives and grants. An item or category grant gives the selected helper view access. A category grant covers existing and future items in that category. Owners can independently allow the helper to add items to that category and set the initial stock. Later quantity changes and shopping restock require update access. Existing grants default to creation disabled, and item grants cannot enable creation.
+
+Item creation records the caller's membership on the item, the initial stock adjustment and the audit event. A helper's retry requires an active membership, current create permission for the original category and visibility of the active item. It returns the original item ID and version. Active item names are unique per household, regardless of category or letter case. Helpers receive a generic conflict when a name is already taken.
+
+Quantity changes record before/after, reason, actor, server time, expected version and command key. Reject negative final quantity and stale conflicting updates.
 
 ## Shopping list
 
@@ -50,3 +54,11 @@ Use generic notification text for child/medicine reminders; sensitive details ap
 6. Timeline, Home event count and helper list refer to the same event occurrence. Editing tomorrow's plan does not rewrite today's completed history.
 
 These are product-data workflows, not healthcare or school-service integrations.
+
+## Command validation clarification — 15 November 2026
+
+Mutable chore commands require a non-null expected row version. A repeated command key must match the persisted actor and business details; changed details are rejected with `idempotency_key_reused`, rather than reported as successfully saved. This applies to payment dates/method/references, stock quantities/reasons/notes, shopping quantities/restock choice, chore submission notes/photos/capture time and issue reason/photo. Current authorization remains required. Numeric entry accepts plain digits or correctly grouped thousands separators; ambiguous punctuation must not silently change an amount.
+
+### Form failure behavior — 17 November 2026
+
+Child profile and note sheets retain entered fields on failed commands and display the error inside the sheet. Save/archive/remove commands share a synchronous in-flight guard. Failed schedule/note reads show retry feedback rather than a successful empty result. This does not establish idempotent lost-response retries for record creation.

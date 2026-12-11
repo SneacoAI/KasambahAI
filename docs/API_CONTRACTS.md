@@ -10,12 +10,12 @@ Revision 2. Logical routes below are design contracts, not implemented endpoints
 | GET /workspaces/:w/members | Owner; helper self only | Permitted profile/contact fields |
 | POST /workspaces/:w/invitations | Owner | Expiring single-use QR, no pre-entered helper contact |
 | POST /workspaces/:w/invitations/:i/revoke | Owner | Revoke unused token |
-| POST /invitations/preview | Token holder, rate-limited | Minimal join context; no consumption/private records |
-| POST /invitations/accept | Verified phone user | Name/token; derive workspace/helper role; atomic membership + token + audit/notify |
+| POST /invitations/preview | Token holder, rate-limited | Minimal join context; no consumption/private records. Implemented as Edge Function `preview-invitation` (ADR-028) |
+| POST /invitations/accept | Token holder, rate-limited (no account) | Name, optional role/contact number, token; derive workspace/helper role; atomic membership + token + audit/notify; returns a restricted helper session. Implemented as Edge Function `redeem-invitation` for join and Reconnect QR (ADR-028) |
 | POST /workspaces/:w/members/:m/deactivate | Owner | Revoke access, retain history, return unresolved assignments |
 | GET /workspaces/:w/home | Owner | Defined overview cards; no helper fallback to owner projection |
 | GET /workspaces/:w/activity | Authorized member | Filter before pagination/count; helpers only own/explicitly permitted events |
-| PATCH /profile | Self | Allowed display fields only, not verified phone/role |
+| PATCH /profile | Self | Allowed display fields and optional contact number only, never role or actor type |
 | POST /workspaces/:w/grants | Owner | Explicit valid record/category permission |
 | DELETE /workspaces/:w/grants/:g | Owner | Revoke and invalidate related views |
 

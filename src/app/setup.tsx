@@ -1,16 +1,15 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 
-import { formatPhMobile } from '@/domain/phone';
 import { Gate } from '@/features/gate';
 import { asApiError, createWorkspace } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { Banner, Button, LinkButton, Screen, Text } from '@/ui/core';
+import { Banner, Button, Screen, Text } from '@/ui/core';
 import { Field } from '@/ui/forms';
 
 function SetupForm() {
   const { state, refresh, signOut } = useSession();
-  const known = state.status === 'noHousehold' ? state : null;
+  const known = state.status === 'noHousehold' && state.actorType === 'owner_email' ? state : null;
   const [household, setHousehold] = useState('');
   const [name, setName] = useState(known?.profile?.display_name ?? '');
   const [errors, setErrors] = useState<{ household?: string; name?: string }>({});
@@ -49,7 +48,7 @@ function SetupForm() {
         </>
       }>
       <Text variant="body" tone="muted">
-        {formatPhMobile(known?.phone)} is verified. You will be the owner: you add chores and invite helpers with a QR code.
+        {known?.email ? `${known.email} is confirmed. ` : ''}You will be the owner: you add chores and invite helpers with a QR code.
       </Text>
       <Field
         label="Household name"
@@ -62,15 +61,19 @@ function SetupForm() {
       />
       <Field label="Your name" value={name} onChangeText={setName} error={errors.name} autoCapitalize="words" autoComplete="name" maxLength={80} />
       {failure ? <Banner message={failure} actionLabel="Try again" onAction={() => void create()} /> : null}
-      <LinkButton label="I am a helper with a QR code" icon="qrcode-scan" onPress={() => router.push('/join')} />
+      <Text variant="small" tone="muted">
+        Helpers do not need an owner account. If you are a helper, sign out and scan the owner&apos;s QR code with your phone camera.
+      </Text>
     </Screen>
   );
 }
 
 export default function Setup() {
+  const { state } = useSession();
   return (
     <Gate allow={['noHousehold']}>
-      <SetupForm />
+      {/* Navigation only: the server refuses create_workspace for any helper session too. */}
+      {state.status === 'noHousehold' && state.actorType !== 'owner_email' ? <Redirect href="/" /> : <SetupForm />}
     </Gate>
   );
 }

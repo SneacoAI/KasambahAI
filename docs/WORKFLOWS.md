@@ -70,3 +70,11 @@ Outbox dedupes by source occurrence/revision, recipient, kind and policy version
 ## Phase 2 offline
 
 Durable per-user/workspace local queue for eligible updates, files and stable command IDs. Sync on reopen/reconnect/manual retry; background sync is optional. Reauthorize replay; stale assignments/stock versions conflict rather than overwrite. Financial decisions and sensitive child edits remain online initially. Clear private caches at logout with warning for unsynced work.
+
+## Command validation clarification — 15 November 2026
+
+Mutable chore commands require a non-null expected row version. A repeated command key must match the persisted actor and business details; changed details are rejected with `idempotency_key_reused`, rather than reported as successfully saved. This applies to payment dates/method/references, stock quantities/reasons/notes, shopping quantities/restock choice, chore submission notes/photos/capture time and issue reason/photo. Current authorization remains required. Numeric entry accepts plain digits or correctly grouped thousands separators; ambiguous punctuation must not silently change an amount.
+
+### Chore editor effective date — 17 November 2026
+
+The current owner editor explicitly sends the household current date as `p_effective_from`, matching its “from today onward” text. The RPC default remains next day for callers that omit it. Eligible unsubmitted pending occurrences update; submitted, blocked, completed and past history retain their snapshots. Archive cancels eligible pending, unsubmitted occurrences from today onward; earlier work and redo/problem/submitted history remain actionable.

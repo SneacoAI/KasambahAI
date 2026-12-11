@@ -24,6 +24,14 @@ describe('pantry quantities', () => {
     expect(parseQuantity('0', 'kg')).toEqual({ ok: true, milli: 0, text: '0.000' });
   });
 
+  it('validates grouping and matches the server quantity limit', () => {
+    for (const bad of ['1,5', '12,34', '1,,000', ',100', '100,', '1.2,5', '999999.001']) {
+      expect(toMilli(bad), bad).toBeNull();
+    }
+    expect(toMilli('1,250.500')).toBe(1250500);
+    expect(toMilli('999999')).toBe(999999000);
+  });
+
   it('always shows the unit and drops trailing zeros', () => {
     expect(formatQuantity('0.500', 'kg')).toBe('0.5 kg');
     expect(formatQuantity('3.000', 'pc')).toBe('3 pc');

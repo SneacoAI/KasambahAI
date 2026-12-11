@@ -29,6 +29,29 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
   return res.data as T;
 }
 
+/**
+ * Calls an Edge Function. Failures come back as `{ code }` JSON; the code is mapped to
+ * the same wording as database errors.
+ */
+async function invoke<T>(fn: string, body: Record<string, unknown>): Promise<T> {
+  let res;
+  try {
+    res = await supabase.functions.invoke(fn, { body });
+  } catch (e) {
+    throw asApiError(e);
+  }
+  if (res.error) {
+    let payload: { code?: string } | null = null;
+    try {
+      payload = await (res.error as { context?: Response }).context?.json();
+    } catch {
+      payload = null;
+    }
+    throw new ApiError(toAppError(payload?.code ? { code: payload.code } : { message: res.error.message }));
+  }
+  return res.data as T;
+}
+
 async function rows<T>(query: PromiseLike<{ data: unknown; error: unknown }>): Promise<T> {
   let res;
   try {
@@ -52,7 +75,7 @@ export type Membership = {
   workspace: { name: string; timezone: string } | null;
 };
 
-export type Profile = { user_id: string; display_name: string; job_label: string | null };
+export type Profile = { user_id: string; display_name: string; job_label: string | null; contact_phone: string | null };
 
 export type Member = {
   membership_id: string;
@@ -79,10 +102,10 @@ export async function fetchMyMemberships(userId: string): Promise<Membership[]> 
   }));
 }
 
-export async function fetchMyProfile(userId: string): Promise<Profile | null> {
-  return rows<Profile | null>(
-    supabase.from('profiles').select('user_id, display_name, job_label').eq('user_id', userId).maybeSingle(),
-  );
+/** Own profile, including the optional contact number that other members cannot read. */
+export async function fetchMyProfile(): Promise<Profile | null> {
+  const data = await rpc<Profile | Profile[] | null>('get_my_profile');
+  return Array.isArray(data) ? (data[0] ?? null) : data;
 }
 
 export const createWorkspace = (householdName: string, displayName: string) =>
@@ -91,45 +114,75 @@ export const createWorkspace = (householdName: string, displayName: string) =>
     p_display_name: displayName,
   });
 
-export const updateProfile = (displayName: string, jobLabel: string | null) =>
-  rpc<{ display_name: string; job_label: string | null }>('update_profile', {
+export const updateProfile = (displayName: string, jobLabel: string | null, contactPhone: string | null) =>
+  rpc<{ display_name: string; job_label: string | null; contact_phone: string | null }>('update_profile', {
     p_display_name: displayName,
     p_job_label: jobLabel,
+    p_contact_phone: contactPhone,
   });
 
 export const listMembers = (workspaceId: string) => rpc<Member[]>('list_members', { p_workspace: workspaceId });
 
+export type MemberAccessResult = {
+  membership_id: string;
+  active: boolean;
+  unresolved_assignments: number;
+  sessions_revoked: boolean;
+  reconnect_required: boolean;
+};
+/** Turning access off also signs the helper out on every browser; restoring needs a Reconnect QR. */
 export const setMemberStatus = (membershipId: string, active: boolean) =>
-  rpc<{ membership_id: string; active: boolean; unresolved_assignments: number }>('set_member_status', {
-    p_membership: membershipId,
-    p_active: active,
-  });
+  invoke<MemberAccessResult>('manage-helper-access', { membership_id: membershipId, active });
 
 // --- invitations ---------------------------------------------------------------
 
-export type Invitation = { invitation_id: string; token: string; expires_at: string };
-export type InvitationRow = { id: string; expires_at: string; revoked_at: string | null; redeemed_at: string | null; result_membership_id: string | null };
+export type InviteKind = 'join' | 'rebind';
+export type Invitation = { invitation_id: string; token: string; expires_at: string; kind: InviteKind; target_membership_id: string | null };
+export type InvitationRow = {
+  id: string;
+  kind: InviteKind;
+  target_membership_id: string | null;
+  expires_at: string;
+  revoked_at: string | null;
+  redeemed_at: string | null;
+  result_membership_id: string | null;
+};
 
 export const createInvitation = (workspaceId: string) => rpc<Invitation>('create_invitation', { p_workspace: workspaceId });
+export const createRebindInvitation = (membershipId: string) => rpc<Invitation>('create_rebind_invitation', { p_membership: membershipId });
 export const revokeInvitation = (invitationId: string) => rpc('revoke_invitation', { p_invitation: invitationId });
 
 export const fetchInvitation = (invitationId: string) =>
   rows<InvitationRow | null>(
-    supabase.from('invitations').select('id, expires_at, revoked_at, redeemed_at, result_membership_id').eq('id', invitationId).maybeSingle(),
+    supabase
+      .from('invitations')
+      .select('id, kind, target_membership_id, expires_at, revoked_at, redeemed_at, result_membership_id')
+      .eq('id', invitationId)
+      .maybeSingle(),
   );
 
 export type InvitePreview = {
-  status: 'valid' | 'expired' | 'revoked' | 'used' | 'not_found' | 'already_member' | 'inactive_member';
+  status: 'valid' | 'expired' | 'revoked' | 'used' | 'not_found';
+  kind: InviteKind | null;
   household_name: string | null;
   expires_at: string | null;
 };
-export const previewInvitation = (token: string) => rpc<InvitePreview>('preview_invitation', { p_token: token });
+/** Unauthenticated: looks at a QR code without using it up. */
+export const previewInvitation = (token: string) => invoke<InvitePreview>('preview-invitation', { token });
 
-export type AcceptResult =
-  | { ok: true; workspace_id: string; membership_id: string; already_member: boolean }
-  | { ok: false; reason: string };
-export const acceptInvitation = (token: string, displayName: string) =>
-  rpc<AcceptResult>('accept_invitation', { p_token: token, p_display_name: displayName });
+export type HelperDetails = { display_name: string; job_label: string | null; contact_phone: string | null };
+export type RedeemResult =
+  | {
+      ok: true;
+      kind: InviteKind;
+      workspace_id: string;
+      membership_id: string;
+      session: { access_token: string; refresh_token: string; expires_at: number };
+    }
+  | { ok: false; reason: 'not_found' | 'expired' | 'revoked' | 'used' };
+/** Unauthenticated: uses up the QR code and returns a restricted helper session. A Reconnect QR takes no details. */
+export const redeemInvitation = (token: string, details?: HelperDetails) =>
+  invoke<RedeemResult>('redeem-invitation', details ? { token, ...details } : { token });
 
 // --- chores ----------------------------------------------------------------------
 
@@ -169,6 +222,26 @@ export const listOccurrences = (workspaceId: string, from: string, to: string) =
       .order('local_date')
       .order('due_at')
       .limit(500),
+  );
+
+/** How many still-open chores from before the listed window are fetched. */
+export const OLDER_OPEN_LIMIT = 200;
+
+/**
+ * Chores dated before `before` that are still open (to do, blocked, waiting for review or
+ * sent back), newest first and capped at OLDER_OPEN_LIMIT. Same table and RLS as listOccurrences.
+ */
+export const listOpenOccurrencesBefore = (workspaceId: string, before: string) =>
+  rows<Occurrence[]>(
+    supabase
+      .from('occurrences')
+      .select(OCCURRENCE_COLUMNS)
+      .eq('workspace_id', workspaceId)
+      .lt('local_date', before)
+      .in('status', ['pending', 'blocked', 'needs_review', 'redo_requested'])
+      .order('local_date', { ascending: false })
+      .order('due_at')
+      .limit(OLDER_OPEN_LIMIT),
   );
 
 export type AttachmentRef = { id: string; object_path: string };
@@ -314,13 +387,14 @@ export async function fetchTask(taskId: string): Promise<TaskWithSchedule | null
   return { ...task, schedule: versions[0] ?? null };
 }
 
-export const updateTask = (taskId: string, expectedVersion: number, input: TaskInput, newReferenceIds: string[]) =>
+export const updateTask = (taskId: string, expectedVersion: number, input: TaskInput, newReferenceIds: string[], effectiveFrom: string) =>
   rpc<{ effective_from: string; occurrences_updated: number; occurrences_skipped: number; occurrences_created: number }>('update_task', {
     p_task: taskId,
     p_expected_version: expectedVersion,
     ...taskArgs(input),
     p_new_reference_ids: newReferenceIds,
     p_keep_references: true,
+    p_effective_from: effectiveFrom,
   });
 
 export const archiveTask = (taskId: string, expectedVersion: number) =>
@@ -590,14 +664,14 @@ export const listPantryAdjustments = (itemId: string) =>
       .limit(30),
   );
 
-export type PantryGrant = { id: string; membership_id: string; item_id: string | null; category: PantryCategory | null; can_update: boolean };
+export type PantryGrant = { id: string; membership_id: string; item_id: string | null; category: PantryCategory | null; can_update: boolean; can_create: boolean };
 /** Owner: every grant in the household. Helper: only their own. */
 export const listPantryGrants = (workspaceId: string) =>
-  rows<PantryGrant[]>(supabase.from('pantry_grants').select('id, membership_id, item_id, category, can_update').eq('workspace_id', workspaceId));
+  rows<PantryGrant[]>(supabase.from('pantry_grants').select('id, membership_id, item_id, category, can_update, can_create').eq('workspace_id', workspaceId));
 
 export type PantryItemInput = { name: string; category: PantryCategory; unit: Unit; quantity: string; lowThreshold: string };
 export const savePantryItem = (workspaceId: string, input: PantryItemInput, idempotencyKey: string, existing?: Pick<PantryItem, 'id' | 'row_version'>) =>
-  rpc<{ item_id: string; row_version: number }>('save_pantry_item', {
+  rpc<{ item_id: string; row_version: number; replayed: boolean }>('save_pantry_item', {
     p_workspace: workspaceId,
     p_item: existing?.id ?? null,
     p_expected_version: existing?.row_version ?? null,
@@ -630,6 +704,16 @@ export const setPantryGrant = (workspaceId: string, membershipId: string, target
     p_item: 'itemId' in target ? target.itemId : null,
     p_category: 'category' in target ? target.category : null,
     p_can_update: access === 'update',
+    p_granted: access !== 'none',
+  });
+
+export const setPantryCategoryGrant = (workspaceId: string, membershipId: string, category: PantryCategory, access: 'none' | 'view' | 'update', canCreate: boolean) =>
+  rpc<{ granted: boolean; can_update: boolean; can_create: boolean }>('set_pantry_category_grant', {
+    p_workspace: workspaceId,
+    p_membership: membershipId,
+    p_category: category,
+    p_can_update: access === 'update',
+    p_can_create: access !== 'none' && canCreate,
     p_granted: access !== 'none',
   });
 

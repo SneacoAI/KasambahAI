@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none">
+<ellipse cx="20" cy="34" rx="13" ry="2.2" fill="#062F3A" opacity="0.14"/>
+  <!-- Folded dry-goods packet behind right -->
+  <rect x="19" y="8" width="13" height="23" rx="3" fill="#F5B742"/>
+  <path d="M19 11l2.2-2 2.2 2 2.2-2 2.2 2 2.2-2 2 2v3H19Z" fill="#CC861C" opacity="0.45"/>
+  <!-- Ribbed pantry tin front left -->
+  <rect x="8" y="13" width="17" height="20" rx="3" fill="#5CA4E8"/>
+  <rect x="8" y="18" width="17" height="9" fill="#0B6B7A"/>
+  <rect x="11" y="21" width="11" height="3" rx="1.5" fill="#FFF6E6"/>
+  <ellipse cx="16.5" cy="13" rx="8.5" ry="2.6" fill="#FFFFFF"/>
+  <ellipse cx="16.5" cy="13" rx="6.2" ry="1.4" fill="#DCE5EC"/>
+  <circle cx="18.2" cy="12.8" r="1.2" fill="#0B6B7A"/>
+</svg>

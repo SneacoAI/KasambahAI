@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" fill="none">
+<ellipse cx="20" cy="33.5" rx="12" ry="2.2" fill="#062F3A" opacity="0.14"/>
+  <!-- Golden grain stalks behind -->
+  <path d="M14 19L10 8M26 19L30 8" stroke="#CC861C" stroke-width="1.4" stroke-linecap="round"/>
+  <ellipse cx="10.2" cy="9.5" rx="2" ry="3.2" transform="rotate(-22 10.2 9.5)" fill="#F5B742"/>
+  <ellipse cx="29.8" cy="9.5" rx="2" ry="3.2" transform="rotate(22 29.8 9.5)" fill="#F5B742"/>
+  <!-- Mounded steamed rice (warm ivory-cream so it reads crisply on BOTH #CFEBC4 and #FFFFFF) -->
+  <path d="M9 21c0-6.2 5-10.5 11-10.5S31 14.8 31 21Z" fill="#FFF3DC" stroke="#E4D2B4" stroke-width="0.9"/>
+  <path d="M20 10.5c6 0 11 4.3 11 10.5H20Z" fill="#F2DEC0" opacity="0.6"/>
+  <circle cx="15.5" cy="15.5" r="1.1" fill="#D5C2A3"/>
+  <circle cx="22.5" cy="14.5" r="1.1" fill="#D5C2A3"/>
+  <circle cx="19" cy="18" r="1.1" fill="#D5C2A3"/>
+  <!-- Deep-teal ceramic bowl -->
+  <path d="M7 20.5h26l-2 7.5a7.5 7.5 0 0 1-7.2 5.5h-7.6A7.5 7.5 0 0 1 9 28Z" fill="#0B6B7A"/>
+  <path d="M7 20.5h26v3H7Z" fill="#4CC9D6"/>
+  <rect x="14" y="32" width="12" height="2.4" rx="1.2" fill="#062F3A"/>
+</svg>

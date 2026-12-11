@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80" fill="none">
+<defs>
+    <linearGradient id="n-a06-bottle" x1="46" y1="24" x2="70" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4CC9D6"/>
+      <stop offset="100%" stop-color="#0B6B7A"/>
+    </linearGradient>
+    <linearGradient id="n-a06-towel1" x1="10" y1="52" x2="54" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B6B7A"/>
+      <stop offset="100%" stop-color="#062F3A"/>
+    </linearGradient>
+    <linearGradient id="n-a06-towel3" x1="14" y1="28" x2="48" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE4A8"/>
+      <stop offset="100%" stop-color="#F5B742"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="40" cy="67" rx="30" ry="5" fill="#062F3A" opacity="0.14"/>
+
+  <!-- Bottom folded towel (deep teal) -->
+  <rect x="10" y="52" width="44" height="14" rx="6.5" fill="url(#n-a06-towel1)"/>
+  <path d="M16 59h32" stroke="#4CC9D6" stroke-width="1.3" stroke-linecap="round" opacity="0.45"/>
+
+  <!-- Middle folded towel (warm crisp ivory-cream so it pops on pure white too) -->
+  <rect x="12" y="40" width="41" height="14" rx="6.5" fill="#FFF3DC"/>
+  <path d="M12 47h41v1a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6Z" fill="#D8EEF2"/>
+  <path d="M18 46.5h29" stroke="#0B6B7A" stroke-width="1.35" stroke-linecap="round" opacity="0.5"/>
+
+  <!-- Top folded linen (sunlit marigold) -->
+  <rect x="15" y="29" width="35" height="13" rx="6" fill="url(#n-a06-towel3)"/>
+  <path d="M21 32.5h23" stroke="#FFF6E6" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
+
+  <!-- Sculpted spray bottle (right foreground) -->
+  <g transform="translate(46 14)">
+    <!-- Trigger nozzle head -->
+    <path d="M8 6h14a3 3 0 0 1 3 3v3H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" fill="#062F3A"/>
+    <path d="M21 12l4 4.5-2.2 1.8-4.2-4.8Z" fill="#D96B43"/>
+    <rect x="10" y="12" width="8" height="6" rx="1.5" fill="#FFF6E6"/>
+    <!-- Rounded bottle body -->
+    <path d="M8 18h12l4.5 9c1 2 1.5 4.2 1.5 6.5V46a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V33.5c0-2.3.5-4.5 1.5-6.5Z" fill="url(#n-a06-bottle)"/>
+    <!-- Crisp cream label panel -->
+    <rect x="6" y="30" width="16" height="13" rx="3" fill="#FFF6E6"/>
+    <rect x="9" y="34" width="10" height="2.2" rx="1.1" fill="#0B6B7A" opacity="0.75"/>
+    <rect x="9" y="38" width="7" height="2" rx="1" fill="#4CC9D6"/>
+    <!-- Vertical daylight shine -->
+    <path d="M5.5 28v16" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.45"/>
+  </g>
+
+  <!-- Daylight glints -->
+  <path d="M32 13l1.5 4.2 4.2 1.5-4.2 1.5-1.5 4.2-1.5-4.2-4.2-1.5 4.2-1.5Z" fill="#F5B742"/>
+  <path d="M20 20l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1Z" fill="#FFFFFF"/>
+</svg>

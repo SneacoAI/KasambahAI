@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80" fill="none">
+<defs>
+    <linearGradient id="n-a10-door" x1="20" y1="12" x2="58" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF6E6"/>
+      <stop offset="100%" stop-color="#FDE4A8"/>
+    </linearGradient>
+    <linearGradient id="n-a10-p1" x1="14" y1="30" x2="40" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#118394"/>
+      <stop offset="100%" stop-color="#062F3A"/>
+    </linearGradient>
+    <linearGradient id="n-a10-p2" x1="36" y1="28" x2="60" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8C6DD7"/>
+      <stop offset="100%" stop-color="#5A3EA6"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="40" cy="68" rx="29" ry="4.6" fill="#3B2273" opacity="0.16"/>
+
+  <!-- Sculpted sunlit arched doorway echoing Katuwang Seal (warm timber frame so dark hair separates cleanly!) -->
+  <path d="M13 65V32a25 25 0 0 1 50 0v33Z" fill="#D96B43"/>
+  <path d="M17.5 65V33a20.5 20.5 0 0 1 41 0v32Z" fill="url(#n-a10-door)"/>
+  <!-- Open inner timber door panel angled inward on right edge -->
+  <path d="M49 16l9.5 5v44H49Z" fill="#B24C28" opacity="0.55"/>
+  <circle cx="51.6" cy="43" r="1.4" fill="#FFF6E6"/>
+
+  <!-- Two equal, dignified adult silhouettes (katuwang / partners) with generous cream halo above heads -->
+  <!-- Right adult (slightly behind) -->
+  <circle cx="46" cy="37" r="6.8" fill="#D59A72"/>
+  <path d="M40 35.5c1-4.8 4.8-6.6 8.5-5.2 2.8 1 4.5 3.8 4.1 7-2.8-2.2-8-2.8-12.6-1.8Z" fill="#101A2E"/>
+  <path d="M35 65v-8c0-6.2 4.8-11 11-11s11 4.8 11 11v8Z" fill="url(#n-a10-p2)"/>
+
+  <!-- Left adult (foreground) -->
+  <circle cx="28" cy="37" r="7" fill="#E8B892"/>
+  <path d="M21 36c.8-5.2 5.2-7.5 9.8-6.1 3.2 1 4.6 4 4.2 7.1-3.2-2.2-9-2.8-14-1Z" fill="#101A2E"/>
+  <path d="M16 65v-8.5c0-6.5 5.4-11.5 12-11.5s12 5 12 11.5V65Z" fill="url(#n-a10-p1)"/>
+  <path d="M23.5 45.8c2.4 2.4 6.2 2.4 8.6 0" stroke="#FFF6E6" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- Floating household access pass card (bottom-right) -->
+  <g transform="translate(46 47) rotate(-6 12 9)">
+    <rect x="1" y="1.5" width="24" height="17" rx="3.8" fill="#3B2273" opacity="0.16"/>
+    <rect x="0" y="0" width="24" height="17" rx="3.8" fill="#FFFFFF" stroke="#E0D6FA" stroke-width="0.8"/>
+    <rect x="0" y="0" width="24" height="5" rx="2.5" fill="#4CC9D6"/>
+    <circle cx="6.5" cy="11" r="2.6" fill="#F5B742"/>
+    <rect x="11.5" y="9" width="9" height="1.8" rx="0.9" fill="#0B6B7A"/>
+    <rect x="11.5" y="12.2" width="6.5" height="1.6" rx="0.8" fill="#64748B" opacity="0.6"/>
+  </g>
+</svg>

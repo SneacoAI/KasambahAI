@@ -6,17 +6,26 @@ import { tokens } from './tokens';
  * The app's theme. Every value comes from the generated tokens (docs/design-tokens.css).
  * Components read `theme`; no component hard-codes a colour, size, radius or font.
  */
+/** One family, Hanken Grotesk (docs/design-tokens.css). Roles differ by size and weight only. */
 export const fonts = {
-  display: 'BricolageGrotesque_700Bold',
-  displayMedium: 'BricolageGrotesque_500Medium',
-  utility: 'HankenGrotesk_700Bold',
+  /* Katuwang Daylight (30 Nov 2026): the day line and large figures take the family's ExtraBold. */
+  display: 'HankenGrotesk_800ExtraBold',
+  heading: 'HankenGrotesk_700Bold',
+  utility: 'HankenGrotesk_600SemiBold',
   body: 'HankenGrotesk_400Regular',
   bodyMedium: 'HankenGrotesk_500Medium',
+  bodySemi: 'HankenGrotesk_600SemiBold',
   bodyBold: 'HankenGrotesk_700Bold',
 } as const;
 
 export const color = {
   paper: tokens.colorPaper,
+  canvas: tokens.colorCanvas,
+  controlEdge: tokens.colorControlEdge,
+  hero: tokens.colorHero,
+  onHero: tokens.colorOnHero,
+  onHeroMuted: tokens.colorOnHeroMuted,
+  heroTrack: tokens.colorHeroTrack,
   surface: tokens.colorSurface,
   sunken: tokens.colorSunken,
   line: tokens.colorLine,
@@ -27,6 +36,9 @@ export const color = {
   primaryTint: tokens.colorPrimaryTint,
   onPrimary: tokens.colorOnPrimary,
   primaryInk: tokens.colorPrimaryInk,
+  primaryWash: tokens.colorPrimaryWash,
+  primaryWashPressed: tokens.colorPrimaryWashPressed,
+  primaryEdge: tokens.colorPrimaryEdge,
   chores: tokens.colorChores,
   choresInk: tokens.colorChoresInk,
   expenses: tokens.colorExpenses,
@@ -35,6 +47,8 @@ export const color = {
   pantryInk: tokens.colorPantryInk,
   kids: tokens.colorKids,
   kidsInk: tokens.colorKidsInk,
+  helpers: tokens.colorHelpers,
+  helpersInk: tokens.colorHelpersInk,
   success: tokens.colorSuccess,
   successTint: tokens.colorSuccessTint,
   waiting: tokens.colorWaiting,
@@ -67,9 +81,10 @@ export const radius = {
 
 export const border = { hairline: tokens.borderHairline, strong: tokens.borderStrong } as const;
 export const tap = { min: tokens.tapMin, primary: tokens.tapPrimary } as const;
-export const motion = { press: tokens.motionPress, settle: tokens.motionSettle } as const;
+export const motion = { press: tokens.motionPress, settle: tokens.motionSettle, reveal: tokens.motionReveal, stagger: tokens.motionStagger } as const;
 
-const tabular: TextStyle = Platform.OS === 'web' ? ({ fontVariant: ['tabular-nums'] } as TextStyle) : { fontVariant: ['tabular-nums'] };
+/** Digits of equal width, for times and amounts that sit in rows above one another. */
+export const tabular: TextStyle = Platform.OS === 'web' ? ({ fontVariant: ['tabular-nums'] } as TextStyle) : { fontVariant: ['tabular-nums'] };
 
 export type TextVariant = 'display' | 'figure' | 'heading' | 'title' | 'body' | 'bodyStrong' | 'small' | 'smallStrong' | 'utility';
 
@@ -88,12 +103,13 @@ export const type: Record<TextVariant, TextStyle> = {
     ...tabular,
   },
   heading: {
-    fontFamily: fonts.display,
+    fontFamily: fonts.heading,
     fontSize: tokens.sizeHeading,
     lineHeight: Math.round(tokens.sizeHeading * tokens.leadingHeading),
     letterSpacing: tokens.sizeHeading * tokens.trackingDisplay,
   },
-  title: { fontFamily: fonts.bodyBold, fontSize: tokens.sizeTitle, lineHeight: Math.round(tokens.sizeTitle * 1.3) },
+  // Titles also carry quantities and amounts, so their digits line up.
+  title: { fontFamily: fonts.bodyBold, fontSize: tokens.sizeTitle, lineHeight: Math.round(tokens.sizeTitle * 1.3), ...tabular },
   body: { fontFamily: fonts.body, fontSize: tokens.sizeBody, lineHeight: Math.round(tokens.sizeBody * tokens.leadingBody) },
   bodyStrong: {
     fontFamily: fonts.bodyBold,
@@ -101,7 +117,7 @@ export const type: Record<TextVariant, TextStyle> = {
     lineHeight: Math.round(tokens.sizeBody * tokens.leadingBody),
   },
   small: { fontFamily: fonts.body, fontSize: tokens.sizeSmall, lineHeight: Math.round(tokens.sizeSmall * 1.4) },
-  smallStrong: { fontFamily: fonts.bodyBold, fontSize: tokens.sizeSmall, lineHeight: Math.round(tokens.sizeSmall * 1.4) },
+  smallStrong: { fontFamily: fonts.bodySemi, fontSize: tokens.sizeSmall, lineHeight: Math.round(tokens.sizeSmall * 1.4) },
   // Labels are quiet and sentence case: no capitals, no tracking.
   utility: { fontFamily: fonts.utility, fontSize: tokens.sizeUtility, lineHeight: Math.round(tokens.sizeUtility * 1.35) },
 };
@@ -109,4 +125,4 @@ export const type: Record<TextVariant, TextStyle> = {
 /** Content never stretches wider than a phone; on the web build it is centred. */
 export const maxContentWidth = 520;
 
-export const theme = { color, space, radius, border, tap, motion, type, fonts, maxContentWidth } as const;
+export const theme = { color, space, radius, border, tap, motion, type, fonts, tabular, maxContentWidth } as const;

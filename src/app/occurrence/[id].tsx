@@ -43,9 +43,9 @@ function Layout({ detail, forOwner, assigneeName, actions, footer }: { detail: O
       </View>
 
       {o.status === 'needs_review' && !forOwner ? (
-        <SuccessMoment tone="waiting" icon="send-check" title="Naipadala na." body="Sent. The owner will review it; you do not need to do anything now." />
+        <SuccessMoment tone="waiting" icon="send-check-outline" title="Naipadala na." body="Sent. The owner will review it; you do not need to do anything now." />
       ) : null}
-      {o.status === 'completed' && !forOwner ? <SuccessMoment tone="done" icon="check-bold" title="Tapos na. Salamat!" body={o.completed_at ? `Done ${when(o.completed_at).replace(/^[A-Z]/, (c) => c.toLowerCase())}.` : 'Done.'} /> : null}
+      {o.status === 'completed' && !forOwner ? <SuccessMoment tone="done" icon="check" title="Tapos na. Salamat." body={o.completed_at ? `Done ${when(o.completed_at).replace(/^[A-Z]/, (c) => c.toLowerCase())}.` : 'Done.'} /> : null}
       {o.status === 'redo_requested' ? <Banner message={`Redo requested: ${o.redo_reason || latestRedo?.comment || 'see the owner’s note.'}`} /> : null}
       {o.status === 'skipped' ? <Banner tone="info" message={`Skipped${o.skip_reason ? `: ${o.skip_reason}` : '.'} It is not counted as done or late.`} /> : null}
       {openIssue ? (
@@ -65,13 +65,13 @@ function Layout({ detail, forOwner, assigneeName, actions, footer }: { detail: O
         </Card>
       ) : null}
 
-      <View style={{ gap: space[2] }}>
+      <Card style={{ gap: space[2] }}>
         <SectionLabel>What to do</SectionLabel>
         <Text variant="body">{o.instructions.trim() ? o.instructions : 'No extra instructions for this chore.'}</Text>
         <Text variant="small" tone="muted">
           {o.photo_required ? 'A photo is needed to finish.' : 'A photo is optional.'} {o.review_required ? 'The owner reviews it before it counts as done.' : ''}
         </Text>
-      </View>
+      </Card>
 
       {detail.references.length > 0 ? (
         <View style={{ gap: space[2] }}>
@@ -126,7 +126,7 @@ function Layout({ detail, forOwner, assigneeName, actions, footer }: { detail: O
               ))}
             {earlier.map((s) => (
               <View key={s.id} style={{ gap: space[2] }}>
-                <Text variant="smallStrong">Earlier photo · sent {when(s.submitted_at)}</Text>
+                <Text variant="smallStrong">Earlier submission · sent {when(s.submitted_at)}</Text>
                 <PhotoStrip photos={s.photos} label="Earlier photo" />
                 {s.note ? <Text variant="small">“{s.note}”</Text> : null}
               </View>

@@ -2,9 +2,9 @@ import * as Crypto from 'expo-crypto';
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
-import { addDays, formatDate, formatTime, parseTimeInput, WEEKDAY_SHORT } from '@/domain/dates';
+import { addDays, formatTime, parseTimeInput, WEEKDAY_SHORT } from '@/domain/dates';
 import { shortName } from '@/domain/greeting';
 import { useMembers, useRefreshHousehold } from '@/features/chores/data';
 import { MemberGate } from '@/features/gate';
@@ -13,7 +13,7 @@ import { archiveChildEvent, asApiError, type ChildEventKind, type ChildSeries, f
 import { useMember } from '@/lib/session';
 import { theme } from '@/theme';
 import { Banner, Button, Chip, ErrorState, LoadingRows, Screen, Text } from '@/ui/core';
-import { Field, FormSection } from '@/ui/forms';
+import { DateTiles, Field, FormSection } from '@/ui/forms';
 
 const { space } = theme;
 const KINDS: ChildEventKind[] = ['activity', 'school', 'meal', 'medicine'];
@@ -113,11 +113,7 @@ function PlanForm({ childId, series, members }: { childId: string; series?: Chil
           <Chip label="Chosen weekdays" selected={recurrence === 'weekly'} onPress={() => setRecurrence('weekly')} />
         </View>
         {recurrence === 'once' ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2], paddingRight: space[4] }} accessibilityRole="radiogroup" accessibilityLabel="Date">
-            {days.map((d) => (
-              <Chip key={d} label={d === today ? 'Today' : d === addDays(today, 1) ? 'Tomorrow' : formatDate(d)} selected={onceDate === d} onPress={() => setOnceDate(d)} />
-            ))}
-          </ScrollView>
+          <DateTiles label="Date" days={days} today={today} value={onceDate} onChange={setOnceDate} />
         ) : null}
         {recurrence === 'weekly' ? (
           <View style={{ gap: space[2] }}>

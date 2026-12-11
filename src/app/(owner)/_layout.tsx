@@ -2,13 +2,13 @@ import { Tabs } from 'expo-router/js-tabs';
 
 import { MemberGate } from '@/features/gate';
 import { color } from '@/theme';
-import { FloatingTabBar } from '@/ui/TabBar';
+import { TabBar } from '@/ui/TabBar';
 
 /** Owner tabs: one per module. Helpers and settings sit behind Home and the account button. */
 export default function OwnerTabs() {
   return (
     <MemberGate ownerOnly>
-      <Tabs tabBar={(props) => <FloatingTabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.paper } }}>
+      <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.canvas } }}>
         <Tabs.Screen name="home" options={{ title: 'Home' }} />
         <Tabs.Screen name="chores" options={{ title: 'Chores' }} />
         <Tabs.Screen name="expenses" options={{ title: 'Expenses' }} />

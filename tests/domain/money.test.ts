@@ -30,6 +30,13 @@ describe('money', () => {
     expect(parsePesoInput(centavosToInput(100501))).toBe(100501);
   });
 
+  it('rejects ambiguous separators instead of changing the entered amount', () => {
+    for (const bad of ['1,5', '12,34', '1,,000', ',100', '100,', '1 5', '8₱50', '1.2,5']) {
+      expect(parsePesoInput(bad), bad).toBeNull();
+    }
+    expect(parsePesoInput(' ₱ 1,250.50 ')).toBe(125050);
+  });
+
   it('compares with last month without ever dividing by zero', () => {
     expect(compareSpending(0, 0)).toEqual({ kind: 'none' });
     expect(compareSpending(5000, 0)).toEqual({ kind: 'new' });

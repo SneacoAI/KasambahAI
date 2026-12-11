@@ -6,7 +6,7 @@ Revision 2. No application tests have run. Use unit tests for deterministic rule
 
 | Area | Cases |
 | --- | --- |
-| QR/auth | Scan not consumed; OTP/expiry/revocation; single concurrent winner; retry/returning user; inactive user cannot self-restore |
+| QR/auth | Scan not consumed; expiry/revocation; single concurrent winner; Reconnect QR restores only its helper; turned-off helper session dropped; inactive user cannot self-restore; owner email link needs a tap, expiry/replay, email change in two steps |
 | Permissions | Foreign UUID/media denied; helper cannot approve expenses/review own chore; no household aggregates/other claims; explicit pantry/child grants |
 | Chores | Daily/weekly/once/monthly/leap/midnight; version edits/archive; duplicate generation; review off/on; wrong-version review/redo/skip |
 | Media | Missing required photo, wrong/corrupt/large file, interrupted upload, lost response, orphan cleanup and expired access |

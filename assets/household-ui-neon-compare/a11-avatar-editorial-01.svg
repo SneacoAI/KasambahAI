@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+<defs>
+    <linearGradient id="n-a11-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D8F3F6"/>
+      <stop offset="100%" stop-color="#7ADCE4"/>
+    </linearGradient>
+    <clipPath id="n-a11-clip">
+      <circle cx="32" cy="32" r="28"/>
+    </clipPath>
+  </defs>
+  <circle cx="32" cy="32" r="28" fill="url(#n-a11-bg)"/>
+  <g clip-path="url(#n-a11-clip)">
+    <!-- Low chignon bun -->
+    <circle cx="19" cy="31" r="6.5" fill="#101A2E"/>
+    <!-- Shoulders & deep-teal boat-neck top -->
+    <path d="M10 62c2-11 10-17 22-17s20 6 22 17Z" fill="#0B6B7A"/>
+    <path d="M23 45c3.5 4.5 14.5 4.5 18 0l-2 5c-4.5 3-9.5 3-14 0Z" fill="#FFF6E6" opacity="0.9"/>
+    <!-- Neck & soft chin shadow -->
+    <rect x="27.5" y="36" width="9" height="11" rx="4" fill="#D59A72"/>
+    <path d="M27.5 38c2.8 3.2 6.4 3.4 9 1.6V36h-9Z" fill="#B26F4C" opacity="0.45"/>
+    <!-- Back hair crown -->
+    <circle cx="32" cy="24" r="14" fill="#101A2E"/>
+    <!-- Sculpted oval face -->
+    <path d="M20.5 26c0-7.5 5-12.5 11.5-12.5S43.5 18.5 43.5 26c0 8.5-4.8 14.5-11.5 14.5S20.5 34.5 20.5 26Z" fill="#E4B08A"/>
+    <!-- Ears + tiny pearl studs -->
+    <circle cx="20.5" cy="28" r="2.6" fill="#D59A72"/>
+    <circle cx="43.5" cy="28" r="2.6" fill="#D59A72"/>
+    <circle cx="20.2" cy="30.6" r="1.2" fill="#FFF6E6"/>
+    <circle cx="43.8" cy="30.6" r="1.2" fill="#FFF6E6"/>
+    <!-- Swept glossy hair bangs -->
+    <path d="M19 25c.5-9.5 6.5-14 14-14 6.5 0 11.5 4.5 12 13-3.5-4-8.5-6.5-15-6.5-4.5 0-8 2.8-11 7.5Z" fill="#101A2E"/>
+    <path d="M24 15.5c4.5-2.5 10-2.5 14.5 0" stroke="#4CC9D6" stroke-width="1.2" stroke-linecap="round" opacity="0.45"/>
+    <!-- Warm cheeks & calm features -->
+    <ellipse cx="25.5" cy="30.5" rx="2.6" ry="1.5" fill="#D96B43" opacity="0.24"/>
+    <ellipse cx="38.5" cy="30.5" rx="2.6" ry="1.5" fill="#D96B43" opacity="0.24"/>
+    <path d="M24.8 23.2c1.6-.9 3.4-.9 4.8 0M34.4 23.2c1.4-.9 3.2-.9 4.8 0" stroke="#101A2E" stroke-width="1.15" stroke-linecap="round"/>
+    <circle cx="27.2" cy="26.6" r="1.4" fill="#101A2E"/>
+    <circle cx="36.8" cy="26.6" r="1.4" fill="#101A2E"/>
+    <path d="M32 27.5v3" stroke="#B26F4C" stroke-width="1" stroke-linecap="round"/>
+    <path d="M28.6 34c2 1.8 4.8 1.8 6.8 0" stroke="#8C4930" stroke-width="1.25" stroke-linecap="round"/>
+  </g>
+  <circle cx="32" cy="32" r="27.3" stroke="#FFFFFF" stroke-width="1.2" opacity="0.5"/>
+</svg>

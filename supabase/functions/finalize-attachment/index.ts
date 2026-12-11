@@ -1,34 +1,9 @@
-// finalize-attachment: reads the bytes that were actually stored and marks the upload
-// verified or rejected. This is the only place the service credential is used, and it
-// never leaves the server. A declared content type is not trusted; the file signature is.
-import { createClient } from "@supabase/supabase-js";
+// Verify the stored bytes after checking the uploader's current membership.
+import { endpoint, json } from "../_shared/cors.ts";
+import { asService, asUser, isUuid, sessionId } from "../_shared/supabase.ts";
 
 const BUCKET = "household-media";
 const MAX_BYTES = 8 * 1024 * 1024;
-
-const url = Deno.env.get("SUPABASE_URL")!;
-const publicKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!;
-const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SECRET_KEY")!;
-const allowedOrigins = (Deno.env.get("APP_WEB_ORIGINS") ?? "http://localhost:8081,http://127.0.0.1:8081")
-  .split(",").map((o) => o.trim()).filter(Boolean);
-
-function cors(req: Request): Record<string, string> {
-  const origin = req.headers.get("origin") ?? "";
-  const headers: Record<string, string> = {
-    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Vary": "Origin",
-  };
-  if (allowedOrigins.includes(origin)) headers["Access-Control-Allow-Origin"] = origin;
-  return headers;
-}
-
-function json(req: Request, status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...cors(req), "Content-Type": "application/json" },
-  });
-}
 
 /** Returns the image type proven by the file signature, or null. */
 export function sniffImage(bytes: Uint8Array): string | null {
@@ -41,56 +16,69 @@ export function sniffImage(bytes: Uint8Array): string | null {
   return null;
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
-  if (req.method !== "POST") return json(req, 405, { code: "method_not_allowed" });
-
+Deno.serve(endpoint(async (req, body) => {
   const authorization = req.headers.get("authorization") ?? "";
-  if (!authorization.toLowerCase().startsWith("bearer ")) return json(req, 401, { code: "not_signed_in" });
+  if (!/^bearer \S+$/i.test(authorization)) return json(req, 401, { code: "not_signed_in" });
+  const attachmentId = body.attachment_id;
+  if (!isUuid(attachmentId)) return json(req, 400, { code: "invalid_request" });
 
-  let attachmentId: unknown;
-  try {
-    attachmentId = (await req.json())?.attachment_id;
-  } catch {
-    return json(req, 400, { code: "invalid_request" });
+  const client = asUser(authorization);
+  const caller = await client.auth.getUser();
+  if (caller.error || !caller.data.user) {
+    if (["user_banned", "session_not_found"].includes(caller.error?.code ?? "")) {
+      return json(req, 404, { code: "not_found" });
+    }
+    return json(req, 401, { code: "not_signed_in" });
   }
-  if (typeof attachmentId !== "string" || !/^[0-9a-f-]{36}$/i.test(attachmentId)) {
-    return json(req, 400, { code: "invalid_request" });
-  }
+  const id = sessionId(authorization.slice(7));
+  if (!id) return json(req, 401, { code: "not_signed_in" });
 
-  // Identify the caller from their own token. The service client below never acts on
-  // anything the caller has not been shown to own.
-  const asUser = createClient(url, publicKey, {
-    global: { headers: { Authorization: authorization } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: userData, error: userError } = await asUser.auth.getUser();
-  if (userError || !userData.user) return json(req, 401, { code: "not_signed_in" });
+  // Use the caller's RLS, including the QR session check, before any service access.
+  const visible = await client.from("attachments").select("id").eq("id", attachmentId).maybeSingle();
+  if (visible.error) return json(req, 503, { code: "temporarily_unavailable" });
+  if (!visible.data) return json(req, 404, { code: "not_found" });
 
-  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const admin = asService();
   const { data: att, error: attError } = await admin
     .from("attachments")
-    .select("id, uploader_user_id, object_path, declared_mime, status, reject_reason, expires_at")
+    .select("id, workspace_id, uploader_membership_id, uploader_user_id, object_path, declared_mime, status, reject_reason, expires_at")
     .eq("id", attachmentId)
+    .eq("uploader_user_id", caller.data.user.id)
     .maybeSingle();
   if (attError) return json(req, 503, { code: "temporarily_unavailable" });
-  if (!att || att.uploader_user_id !== userData.user.id) return json(req, 404, { code: "not_found" });
+  if (!att) return json(req, 404, { code: "not_found" });
+  const membership = await client.from("memberships").select("id")
+    .eq("id", att.uploader_membership_id).eq("workspace_id", att.workspace_id)
+    .eq("user_id", caller.data.user.id).eq("status", "active").maybeSingle();
+  if (membership.error) return json(req, 503, { code: "temporarily_unavailable" });
+  if (!membership.data) return json(req, 404, { code: "not_found" });
 
   if (att.status === "verified") return json(req, 200, { attachment_id: att.id, status: "verified" });
+  const expired = Date.parse(att.expires_at) <= Date.now();
+  const rejectExpired = async () => {
+    const removed = await admin.storage.from(BUCKET).remove([att.object_path]);
+    if (removed.error) return json(req, 503, { code: "temporarily_unavailable" });
+    return json(req, 410, { code: "upload_expired", attachment_id: att.id, status: "rejected" });
+  };
   if (att.status === "rejected") {
+    if (att.reject_reason === "upload_expired") return await rejectExpired();
     return json(req, 422, { code: "photo_rejected", attachment_id: att.id, status: "rejected", reason: att.reject_reason });
   }
 
   const finalize = async (ok: boolean, mime: string | null, size: number, reason: string | null) => {
     const { data, error } = await admin.rpc("internal_finalize_attachment", {
-      p_attachment: att.id, p_ok: ok, p_mime: mime, p_size: size, p_reason: reason,
+      p_attachment: att.id, p_ok: ok, p_mime: mime, p_size: size, p_reason: reason, p_session: id,
     });
+    if (error?.code === "PT404") return json(req, 404, { code: "not_found" });
     if (error) return json(req, 503, { code: "temporarily_unavailable" });
-    if (ok) return json(req, 200, data);
+    if (data.status === "verified") return json(req, 200, data);
+    if (data.reason === "upload_expired") return await rejectExpired();
     await admin.storage.from(BUCKET).remove([att.object_path]);
-    return json(req, reason === "file_too_large" ? 413 : 415, { code: reason, ...data });
+    const status = data.reason === "file_too_large" ? 413 : 415;
+    return json(req, status, { code: data.reason, ...data });
   };
 
+  if (expired) return await finalize(false, null, 0, "upload_expired");
   const { data: blob, error: downloadError } = await admin.storage.from(BUCKET).download(att.object_path);
   if (downloadError || !blob) {
     // Nothing was stored. Leave the intent pending so the same upload can be retried.
@@ -103,6 +91,5 @@ Deno.serve(async (req) => {
   const sniffed = sniffImage(head);
   if (!sniffed) return await finalize(false, null, blob.size, "not_an_image");
   if (sniffed !== att.declared_mime) return await finalize(false, sniffed, blob.size, "type_mismatch");
-
   return await finalize(true, sniffed, blob.size, null);
-});
+}));

@@ -1,18 +1,19 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 
-import { relativeDay } from '@/domain/dates';
 import { matchesOwnerList, type OwnerListFilter, sortForList, useMembers, useOccurrences, useRefreshHousehold } from '@/features/chores/data';
 import { asApiError, type Occurrence } from '@/lib/api';
 import { useMember } from '@/lib/session';
 import { theme } from '@/theme';
 import { Banner, Button, ChipRow, EmptyState, ErrorState, LoadingRows, Screen, SectionLabel } from '@/ui/core';
-import { ChoreRow } from '@/ui/parts';
+import { ChoreRow, DayGroups, dayHeading, DayList } from '@/ui/parts';
 
 const { space } = theme;
 const FILTERS: OwnerListFilter[] = ['today', 'upcoming', 'needs_review', 'completed'];
 const LABEL: Record<OwnerListFilter, string> = { today: 'Today', upcoming: 'Upcoming', needs_review: 'Needs review', completed: 'Completed' };
+
+const FILTER_ICON = { today: 'clock-outline', upcoming: 'calendar-outline', needs_review: 'eye-check-outline', completed: 'check-circle-outline' } as const;
 
 const EMPTY: Record<OwnerListFilter, { title: string; body: string }> = {
   today: { title: 'Nothing is due today', body: 'Add a chore and choose who does it and by when.' },
@@ -24,11 +25,10 @@ const EMPTY: Record<OwnerListFilter, { title: string; body: string }> = {
 export default function OwnerChores() {
   const { today, timezone } = useMember();
   const params = useLocalSearchParams<{ filter?: string }>();
-  // Home links here with a filter. A chip the owner taps wins until Home sends a different one.
-  const linked: OwnerListFilter = params.filter && (FILTERS as string[]).includes(params.filter) ? (params.filter as OwnerListFilter) : 'today';
-  const [picked, setPicked] = useState<{ from: OwnerListFilter; value: OwnerListFilter } | null>(null);
-  const filter = picked && picked.from === linked ? picked.value : linked;
-  const setFilter = (value: OwnerListFilter) => setPicked({ from: linked, value });
+  // The route holds the filter: Home links set it, and a tapped chip writes it back, so a
+  // Home link always applies even when the owner changed the chip since.
+  const filter: OwnerListFilter = params.filter && (FILTERS as string[]).includes(params.filter) ? (params.filter as OwnerListFilter) : 'today';
+  const setFilter = (value: OwnerListFilter) => router.setParams({ filter: value });
 
   const occurrences = useOccurrences();
   const members = useMembers();
@@ -68,12 +68,13 @@ export default function OwnerChores() {
   }, [filter, shown]);
 
   return (
-    <Screen title="Chores" onRefresh={refresh} edges={['top']} tabbed right={<Button label="Add" icon="plus" compact onPress={() => router.push('/chore/new')} accessibilityHint="Add a chore" />}>
+    <Screen title="Chores" onRefresh={refresh} edges={['top']} tabbed right={<Button label="Add chore" variant="tint" icon="plus" compact onPress={() => router.push('/chore/new')} />}>
       <ChipRow
+        bleed
         label="Filter chores"
         value={filter}
         onChange={setFilter}
-        options={FILTERS.map((f) => ({ value: f, label: LABEL[f], count: f === 'today' || f === 'needs_review' ? count(f) : undefined }))}
+        options={FILTERS.map((f) => ({ value: f, label: LABEL[f], icon: FILTER_ICON[f], count: f === 'today' || f === 'needs_review' ? count(f) : undefined }))}
       />
       {occurrences.isPending ? (
         <LoadingRows rows={4} label="Loading chores" />
@@ -83,16 +84,21 @@ export default function OwnerChores() {
         <>
           {occurrences.isError ? <Banner tone="waiting" message="Could not refresh. This list may be a little old." actionLabel="Try again" onAction={() => void occurrences.refetch()} /> : null}
           {shown.length === 0 ? (
-            <EmptyState title={EMPTY[filter].title} body={EMPTY[filter].body} actionLabel={filter === 'today' ? 'Add a chore' : undefined} onAction={() => router.push('/chore/new')} />
+            <EmptyState art={filter === 'completed' ? 'chores' : 'allClear'} title={EMPTY[filter].title} body={EMPTY[filter].body} actionLabel={filter === 'today' ? 'Add a chore' : undefined} onAction={() => router.push('/chore/new')} />
           ) : groups ? (
-            groups.map(([date, list]) => (
-              <View key={date} style={{ gap: space[2] }}>
-                <SectionLabel>{relativeDay(date, today)}</SectionLabel>
-                {list.map((o, i) => row(o, i, list, true))}
-              </View>
-            ))
+            <DayList>
+              {groups.map(([date, list]) => (
+                <View key={date} style={{ gap: space[2] }}>
+                  <SectionLabel count={list.length}>{dayHeading(date, today)}</SectionLabel>
+                  {list.map((o, i) => row(o, i, list, true))}
+                </View>
+              ))}
+            </DayList>
+          ) : filter === 'today' ? (
+            // Today reads in parts of the day; open work from earlier days leads.
+            <DayGroups items={shown} today={today} renderRow={(o, i, list) => row(o, i, list, true)} />
           ) : (
-            <View style={{ gap: space[2] }}>{shown.map((o, i) => row(o, i, shown, filter === 'today'))}</View>
+            <View style={{ gap: space[2] }}>{shown.map((o, i) => row(o, i, shown, false))}</View>
           )}
         </>
       )}

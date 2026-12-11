@@ -1,10 +1,9 @@
 /**
  * Fills the LOCAL stack with one made-up household so every screen has something to show.
- * Run after `npm run db:reset`:  npm run demo:seed
+ * Set up the loopback-only QR test environment in docs/OPERATIONS.md first.
  *
- * Everything goes through the same commands the app uses, signed in as the local test
- * numbers from supabase/config.toml. It refuses to run against anything but localhost.
- * All names and amounts are invented.
+ * Owner sign-in uses a local admin-confirmed demo email. Helpers enroll through the
+ * same QR redemption endpoint the app uses. All names and amounts are invented.
  */
 import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -13,20 +12,27 @@ import { createClient } from '@supabase/supabase-js';
 
 const raw = execSync('npx supabase status -o json', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const status = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
-if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(status.API_URL ?? '')) throw new Error(`Refusing to seed a non-local API: ${status.API_URL}`);
+const api = new URL(status.API_URL);
+if (api.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(api.hostname) || api.origin !== status.API_URL) {
+  throw new Error('Refusing to seed a non-local API');
+}
 
-const people = {
-  owner: { phone: '+639000000001', otp: '111111', name: 'Carmen Reyes' },
-  lorna: { phone: '+639000000002', otp: '222222', name: 'Lorna Dizon' },
-  nena: { phone: '+639000000003', otp: '333333', name: 'Nena Santos' },
-};
+const ownerEmail = 'carmen@demo.kasambahai.local';
+const invitationHeaders = { 'CF-Connecting-IP': '127.0.0.1' };
+const options = { auth: { persistSession: false, autoRefreshToken: false } };
+const publicClient = () => createClient(status.API_URL, status.ANON_KEY, options);
 
-async function signIn(person) {
-  const client = createClient(status.API_URL, status.ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-  const sent = await client.auth.signInWithOtp({ phone: person.phone });
-  if (sent.error) throw new Error(`code request failed: ${sent.error.message}`);
-  const ok = await client.auth.verifyOtp({ phone: person.phone, token: person.otp, type: 'sms' });
-  if (ok.error) throw new Error(`sign-in failed: ${ok.error.message}`);
+async function signInOwner() {
+  const admin = createClient(status.API_URL, status.SERVICE_ROLE_KEY, options);
+  const account = await admin.auth.admin.createUser({ email: ownerEmail, email_confirm: true });
+  if (account.error && !['email_exists', 'user_already_exists'].includes(account.error.code)) {
+    throw new Error(`Demo owner creation failed: ${account.error.code}`);
+  }
+  const link = await admin.auth.admin.generateLink({ type: 'magiclink', email: ownerEmail });
+  if (link.error) throw new Error(`Demo sign-in link failed: ${link.error.code}`);
+  const client = publicClient();
+  const login = await client.auth.verifyOtp({ token_hash: link.data.properties.hashed_token, type: 'email' });
+  if (login.error || !login.data.session) throw new Error(`Demo sign-in failed: ${login.error?.code}`);
   return client;
 }
 async function call(client, fn, args) {
@@ -38,23 +44,36 @@ const key = () => randomUUID();
 const manila = (offsetDays = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date(Date.now() + offsetDays * 86_400_000));
 const today = manila();
 
-const owner = await signIn(people.owner);
-const existing = await owner.from('memberships').select('id').limit(1);
+const owner = await signInOwner();
+const existing = await owner.from('memberships').select('id').eq('role', 'owner').limit(1);
+if (existing.error) throw new Error(`Demo household lookup failed: ${existing.error.code}`);
 if ((existing.data ?? []).length > 0) {
-  console.log('This local database already has a household for the first test number. Run `npm run db:reset`, then `npm run demo:seed`.');
+  console.log('This local database already has a household for the demo email.');
   process.exit(0);
 }
 
-const home = await call(owner, 'create_workspace', { p_household_name: 'Reyes Home', p_display_name: people.owner.name });
+// Check the Edge test session before creating a household that would block a retry.
+const preview = await owner.functions.invoke('preview-invitation', { headers: invitationHeaders, body: { token: null } });
+if (preview.error || preview.data?.status !== 'not_found') {
+  throw new Error('Local invitation preview failed. Check the QR test environment in docs/OPERATIONS.md.');
+}
+
+const home = await call(owner, 'create_workspace', { p_household_name: 'Reyes Home', p_display_name: 'Carmen Reyes' });
 const ws = home.workspace_id;
-const join = async (person) => {
+const join = async (profile) => {
   const invite = await call(owner, 'create_invitation', { p_workspace: ws });
-  const client = await signIn(person);
-  const res = await call(client, 'accept_invitation', { p_token: invite.token, p_display_name: person.name });
+  const client = publicClient();
+  const response = await client.functions.invoke('redeem-invitation', {
+    headers: invitationHeaders, body: { token: invite.token, ...profile },
+  });
+  if (response.error || !response.data?.ok) throw new Error('Demo helper enrollment failed');
+  const res = response.data;
+  const login = await client.auth.setSession(res.session);
+  if (login.error) throw new Error(`Demo helper session failed: ${login.error.code}`);
   return { client, id: res.membership_id };
 };
-const lorna = await join(people.lorna);
-const nena = await join(people.nena);
+const lorna = await join({ display_name: 'Lorna Dizon', contact_phone: '+639000000002' });
+const nena = await join({ display_name: 'Nena Santos' });
 
 // --- chores ---
 const chore = (title, instructions, assignee, time, extra = {}) =>
@@ -116,4 +135,4 @@ await plan('school', 'Sundo sa school', 'Gate 2. Dalhin ang payong.', '15:30', l
 await plan('medicine', 'Paalala: vitamins', 'Sundin ang bilin sa Medicine. Huwag dagdagan.', '07:30', nena.id, vitamins.record_id);
 
 console.log('Demo household "Reyes Home" is ready on the local stack.');
-console.log('Owner: 0900 000 0001 (code 111111) · Helpers: 0900 000 0002 (222222), 0900 000 0003 (333333)');
+console.log(`Owner: ${ownerEmail}. Find its sign-in email in local Mailpit at http://127.0.0.1:54324.`);

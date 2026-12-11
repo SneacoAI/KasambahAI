@@ -132,7 +132,7 @@ export function useOwnerPanel(occurrence: Occurrence, members: Member[], onChang
       <SectionLabel>Owner actions</SectionLabel>
       {status === 'completed' && occurrence.current_submission_id ? <LinkButton label="Ask for a redo" icon="restore" onPress={() => open('redo')} /> : null}
       {canReassign ? <LinkButton label="Give this to someone else" icon="account-switch-outline" onPress={() => open('reassign')} /> : null}
-      {canSkip ? <LinkButton label="Skip this time" icon="debug-step-over" onPress={() => open('skip')} /> : null}
+      {canSkip ? <LinkButton label="Skip this time" icon="skip-next-outline" onPress={() => open('skip')} /> : null}
       {status === 'skipped' ? <LinkButton label="Restore this chore" icon="backup-restore" onPress={() => open('restore')} /> : null}
       <LinkButton label="Change the chore itself" icon="pencil-outline" onPress={() => router.push({ pathname: '/chore/[taskId]', params: { taskId: occurrence.task_id } })} />
 

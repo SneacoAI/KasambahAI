@@ -1,14 +1,12 @@
 import * as Crypto from "expo-crypto";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 
 import {
   addDays,
   dateParts,
-  formatDate,
   formatTime,
-  isLocalDate,
   type LocalDate,
   parseTimeInput,
   relativeDay,
@@ -41,7 +39,8 @@ import type { LocalPhoto } from "@/lib/media";
 import { useMember } from "@/lib/session";
 import { theme } from "@/theme";
 import { Banner, Button, Chip, Screen, Text } from "@/ui/core";
-import { Field, FormSection, Sheet, ToggleRow } from "@/ui/forms";
+import { DateTiles, Field, FormSection, OptionCard, Sheet, ToggleRow } from "@/ui/forms";
+import { Initials } from "@/ui/parts";
 
 import { useRefreshHousehold } from "./data";
 
@@ -89,7 +88,9 @@ export function ChoreForm({
       ? schedule.once_date
       : today,
   );
-  const [otherDate, setOtherDate] = useState("");
+  const [otherDate, setOtherDate] = useState(
+    schedule?.once_date && schedule.once_date > addDays(today, 13) ? schedule.once_date : "",
+  );
   const [weekdays, setWeekdays] = useState<number[]>(
     schedule?.weekdays ?? [1, 2, 3, 4, 5],
   );
@@ -191,7 +192,7 @@ export function ChoreForm({
       );
       setBusy("Saving chore…");
       if (task)
-        await updateTask(task.id, task.row_version, input, referenceIds);
+        await updateTask(task.id, task.row_version, input, referenceIds, today);
       else await createTask(workspaceId, input, referenceIds, key.current);
       await refresh();
       if (router.canGoBack()) router.back();
@@ -281,22 +282,25 @@ export function ChoreForm({
           </Text>
         ) : (
           <View
-            style={{ flexDirection: "row", flexWrap: "wrap", gap: space[2] }}
+            style={{ gap: space[2] }}
             accessibilityRole="radiogroup"
             accessibilityLabel="Assigned to"
           >
-            {assignable.map((m) => (
-              <Chip
-                key={m.membership_id}
-                label={
-                  m.membership_id === membershipId
-                    ? `${m.display_name ?? "Me"} (me)`
-                    : (m.display_name ?? "Helper")
-                }
-                selected={assignee === m.membership_id}
-                onPress={() => setAssignee(m.membership_id)}
-              />
-            ))}
+            {assignable.map((m) => {
+              const name =
+                m.membership_id === membershipId
+                  ? `${m.display_name ?? "Me"} (me)`
+                  : (m.display_name ?? "Helper");
+              return (
+                <OptionCard
+                  key={m.membership_id}
+                  label={name}
+                  leading={<Initials name={m.display_name} size={40} />}
+                  selected={assignee === m.membership_id}
+                  onPress={() => setAssignee(m.membership_id)}
+                />
+              );
+            })}
           </View>
         )}
         {errors.assignee ? (
@@ -330,38 +334,23 @@ export function ChoreForm({
 
         {kind === "once" ? (
           <View style={{ gap: space[2] }}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: space[2], paddingRight: space[4] }}
-              accessibilityRole="radiogroup"
-              accessibilityLabel="Date"
-            >
-              {days.map((d) => (
-                <Chip
-                  key={d}
-                  label={
-                    d === today
-                      ? "Today"
-                      : d === addDays(today, 1)
-                        ? "Tomorrow"
-                        : formatDate(d)
-                  }
-                  selected={onceDate === d}
-                  onPress={() => {
-                    setOnceDate(d);
-                    setOtherDate("");
-                  }}
-                />
-              ))}
-            </ScrollView>
+            <DateTiles
+              label="Date"
+              days={days}
+              today={today}
+              value={otherDate === "" ? onceDate : null}
+              onChange={(d) => {
+                setOnceDate(d);
+                setOtherDate("");
+              }}
+            />
             <Field
               label="Another date"
               hint="Year-month-day, like 2026-12-24."
               value={otherDate}
               onChangeText={(t) => {
                 setOtherDate(t);
-                if (isLocalDate(t.trim())) setOnceDate(t.trim());
+                setOnceDate(t.trim() || today);
               }}
               error={errors.date}
               optional
@@ -525,8 +514,9 @@ export function ChoreForm({
         }
       >
         <Text variant="body">
-          It stops repeating and open copies are cancelled. Finished chores and
-          their photos are kept.
+          It stops repeating and cancels unsubmitted to-do copies from today
+          onward. Older chores, submitted work, problems and redo requests stay
+          available for you to finish or skip. Finished chores and photos are kept.
         </Text>
       </Sheet>
     </Screen>

@@ -3,14 +3,17 @@ import type { PropsWithChildren } from 'react';
 import { View } from 'react-native';
 
 import { type SessionState, useSession } from '@/lib/session';
+import { theme } from '@/theme';
+import { BrandSeal } from '@/ui/brand';
 import { LoadingRows, Screen } from '@/ui/core';
 
 type Status = SessionState['status'];
 
-export function FullLoading({ label = 'Loading' }: { label?: string }) {
+export function FullLoading({ label = 'Loading', brand }: { label?: string; brand?: boolean }) {
   return (
     <Screen scroll={false}>
-      <View style={{ paddingTop: 96 }}>
+      <View style={{ paddingTop: 96, gap: theme.space[6] }}>
+        {brand ? <BrandSeal size={48} /> : null}
         <LoadingRows rows={3} label={label} />
       </View>
     </Screen>

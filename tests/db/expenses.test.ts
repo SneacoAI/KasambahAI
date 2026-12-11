@@ -146,6 +146,9 @@ describe('expenses', () => {
     await expectRefused(w.c.owner.rpc('settle_expense', { ...pay, p_method: 'barter' }), 'invalid_method', 400);
     expect(await call(w.c.owner, 'settle_expense', pay)).toMatchObject({ status: 'paid', row_version: 3, replayed: false });
     expect(await call(w.c.owner, 'settle_expense', pay)).toMatchObject({ status: 'paid', replayed: true });
+    await expectRefused(w.c.owner.rpc('settle_expense', { ...pay, p_method: 'cash' }), 'idempotency_key_reused', 409);
+    await expectRefused(w.c.owner.rpc('settle_expense', { ...pay, p_reference: 'Changed reference' }), 'idempotency_key_reused', 409);
+    await expectRefused(w.c.owner.rpc('settle_expense', { ...pay, p_paid_on: null }), 'idempotency_key_reused', 409);
     await expectRefused(w.c.owner.rpc('settle_expense', { ...pay, p_expected_version: 3, p_idempotency_key: key() }), 'already_paid', 409);
 
     const rows = await w.c.owner.from('expense_settlements').select('kind, amount_centavos').eq('expense_id', first.expense_id);

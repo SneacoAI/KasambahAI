@@ -1,12 +1,13 @@
 import type { Session } from '@supabase/supabase-js';
 import { focusManager, QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, type PropsWithChildren, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, type PropsWithChildren, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { type ActorType, sessionEnded } from '@/domain/auth';
 import { localToday } from '@/domain/dates';
 
 import { asApiError, fetchMyMemberships, fetchMyProfile, type Membership, type Profile } from './api';
-import { supabase } from './supabase';
+import { browserSession, supabase } from './supabase';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -30,92 +31,110 @@ export function useAppFocusRefetch() {
   }, []);
 }
 
-// A scanned invitation waits here while the helper verifies their number.
+/**
+ * A scanned invitation waits here between /join and /join-confirm. Session storage only:
+ * it never outlives the tab and is cleared as soon as the code is used or dropped.
+ */
 const PENDING_INVITE = 'kasambahai.pendingInvite';
-const PENDING_NAME = 'kasambahai.pendingName';
 
-const read = (key: string) => {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-};
-const write = (key: string, value: string | null) => {
-  try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
-  } catch {
-    // Storage is a convenience here; the flow still works without it.
-  }
-};
+export type { ActorType } from '@/domain/auth';
+
+type Identity = { userId: string; actorType: ActorType; email: string | null; profile: Profile | null };
 
 export type SessionState =
   | { status: 'loading' }
   | { status: 'signedOut' }
   | { status: 'error'; message: string; retry: () => void }
-  | { status: 'noHousehold'; userId: string; phone: string | null; profile: Profile | null }
-  | { status: 'inactive'; userId: string; phone: string | null; profile: Profile | null }
-  | { status: 'member'; userId: string; phone: string | null; profile: Profile | null; membership: Membership & { workspace: { name: string; timezone: string } } };
+  | ({ status: 'noHousehold' } & Identity)
+  | ({ status: 'member'; membership: Membership & { workspace: { name: string; timezone: string } } } & Identity);
 
 type SessionContextValue = {
   state: SessionState;
   pendingInvite: string | null;
   setPendingInvite: (token: string | null) => void;
-  pendingName: string;
-  setPendingName: (name: string) => void;
+  /** This browser's helper session was just ended by the server (access turned off or moved to another phone). */
+  accessEnded: boolean;
+  clearAccessEnded: () => void;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
 };
+
+/**
+ * Owners sign in with a verified email. Helpers get a server-made session from a QR code;
+ * their internal address is never shown. Read only from server-set app metadata.
+ */
+export function actorTypeOf(session: Session): ActorType {
+  return session.user.app_metadata?.actor_type === 'helper_qr' ? 'helper_qr' : 'owner_email';
+}
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 export function SessionProvider({ children }: PropsWithChildren) {
   const client = useQueryClient();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
-  const [pendingInvite, setPendingInviteState] = useState<string | null>(() => read(PENDING_INVITE));
-  const [pendingName, setPendingNameState] = useState<string>(() => read(PENDING_NAME) ?? '');
+  const [pendingInvite, setPendingInviteState] = useState<string | null>(() => browserSession.getItem(PENDING_INVITE) as string | null);
+  const [accessEnded, setAccessEnded] = useState(false);
+  const lastUser = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     let alive = true;
-    supabase.auth.getSession().then(({ data }) => alive && setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    const apply = (next: Session | null) => {
+      const id = next?.user.id ?? null;
+      // A different person (or nobody) now uses this browser: nothing cached for the last one may show.
+      if (lastUser.current !== undefined && lastUser.current !== id) client.clear();
+      lastUser.current = id;
+      if (next) setAccessEnded(false);
+      setSession(next);
+    };
+    supabase.auth.getSession().then(({ data }) => alive && apply(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => apply(next));
     return () => {
       alive = false;
       data.subscription.unsubscribe();
     };
-  }, []);
+  }, [client]);
 
   const userId = session?.user.id ?? null;
   const context = useQuery({
     queryKey: ['me', userId],
     enabled: Boolean(userId),
     queryFn: async () => {
-      const [memberships, profile] = await Promise.all([fetchMyMemberships(userId!), fetchMyProfile(userId!)]);
-      return { memberships, profile };
+      try {
+        const [memberships, profile] = await Promise.all([fetchMyMemberships(userId!), fetchMyProfile()]);
+        return { memberships, profile };
+      } catch (e) {
+        // The server no longer accepts this session (revoked, banned, signed out elsewhere, or a helper whose
+        // access was turned off or moved to another phone): drop it here too. The auth listener then clears
+        // everything cached for this person, and a Reconnect QR code can sign the helper back in.
+        const actorType = session ? actorTypeOf(session) : 'owner_email';
+        if (sessionEnded(actorType, asApiError(e).app.code)) {
+          if (actorType === 'helper_qr') setAccessEnded(true);
+          await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+        }
+        throw e;
+      }
     },
   });
 
   const setPendingInvite = useCallback((token: string | null) => {
-    write(PENDING_INVITE, token);
+    if (token === null) browserSession.removeItem(PENDING_INVITE);
+    else browserSession.setItem(PENDING_INVITE, token);
     setPendingInviteState(token);
   }, []);
-  const setPendingName = useCallback((name: string) => {
-    write(PENDING_NAME, name || null);
-    setPendingNameState(name);
-  }, []);
+
+  const clearAccessEnded = useCallback(() => setAccessEnded(false), []);
 
   const refresh = useCallback(async () => {
     await client.invalidateQueries({ queryKey: ['me'] });
   }, [client]);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
-    // Nothing from this account may stay visible to the next person on this phone.
+    // Local scope: ends this browser's session even when the server already revoked it.
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    // Nothing from this account may stay visible to the next person on this browser.
     client.clear();
     setPendingInvite(null);
-    setPendingName('');
-  }, [client, setPendingInvite, setPendingName]);
+  }, [client, setPendingInvite]);
 
   const state = useMemo<SessionState>(() => {
     if (session === undefined) return { status: 'loading' };
@@ -124,17 +143,23 @@ export function SessionProvider({ children }: PropsWithChildren) {
     if (context.isError) {
       return { status: 'error', message: asApiError(context.error).app.message, retry: () => void context.refetch() };
     }
-    const phone = session.user.phone ? `+${session.user.phone.replace(/^\+/, '')}` : null;
-    const base = { userId: session.user.id, phone, profile: context.data.profile };
+    const actorType = actorTypeOf(session);
+    const base: Identity = {
+      userId: session.user.id,
+      actorType,
+      email: actorType === 'owner_email' ? (session.user.email ?? null) : null,
+      profile: context.data.profile,
+    };
+    // The server lists only active memberships to their own member, so a turned-off membership is never seen
+    // here: a helper's session is refused (and dropped above), and a turned-off owner reads as no household.
     const active = context.data.memberships.find((m) => m.status === 'active' && m.workspace);
     if (active?.workspace) return { status: 'member', ...base, membership: { ...active, workspace: active.workspace } };
-    if (context.data.memberships.some((m) => m.status === 'inactive')) return { status: 'inactive', ...base };
     return { status: 'noHousehold', ...base };
   }, [session, context]);
 
   const value = useMemo(
-    () => ({ state, pendingInvite, setPendingInvite, pendingName, setPendingName, refresh, signOut }),
-    [state, pendingInvite, setPendingInvite, pendingName, setPendingName, refresh, signOut],
+    () => ({ state, pendingInvite, setPendingInvite, accessEnded, clearAccessEnded, refresh, signOut }),
+    [state, pendingInvite, setPendingInvite, accessEnded, clearAccessEnded, refresh, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
@@ -153,7 +178,9 @@ export function useMember() {
   const { membership } = state;
   return {
     userId: state.userId,
-    phone: state.phone,
+    actorType: state.actorType,
+    email: state.email,
+    contactPhone: state.profile?.contact_phone ?? null,
     profile: state.profile,
     membershipId: membership.id,
     workspaceId: membership.workspace_id,

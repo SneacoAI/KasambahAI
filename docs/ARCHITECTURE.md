@@ -10,12 +10,12 @@ Latest recommendation is React Native + Expo with TypeScript for future Android/
 | --- | --- |
 | Mobile client | Owner five-tab UI; helper task/pantry/kids UI; camera/gallery; session and notification settings |
 | Authenticated TypeScript command API | Verify identity, active membership, role and record grants; validate actions and coordinate transactions |
-| Supabase Auth | Verified phone identity and sessions; owner authentication setup |
+| Supabase Auth | Owner email link/code identity; server-minted restricted helper sessions from QR redemption; no SMS (ADR-028) |
 | PostgreSQL with RLS | Workspaces, recurrence, review, expenses, inventory, child records, audit and dashboard queries |
 | Private Storage | Reference/completion photos, receipt images, explicitly shared profile/child/item images |
 | Scheduler and outbox worker | Occurrence generation, approved reminders, event delivery, cleanup and bounded retries |
 | Realtime or scoped refresh | Owner member list, task status, counts and activity; authorized foreground polling fallback |
-| Provider adapters | Mobile push if native; Web Push if web; SMS configuration and file delivery |
+| Provider adapters | Email (SMTP) for owner sign-in; Web Push later; file delivery |
 
 Routine DB requests preserve the verified user's authorization context. Do not pass unrestricted service credentials from client requests. RLS plus database constraints/triggers enforce invariants even through direct Data API calls. Server-only jobs have narrowly scoped credentials and authenticated internal entry points.
 

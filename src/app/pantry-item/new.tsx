@@ -1,4 +1,5 @@
 import * as Crypto from 'expo-crypto';
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -6,20 +7,30 @@ import { View } from 'react-native';
 import { isWholeUnit, PANTRY_CATEGORIES, PANTRY_CATEGORY_LABEL, type PantryCategory, parseQuantity, QUANTITY_MESSAGE, type Unit, UNIT_LABEL, UNITS } from '@/domain/quantity';
 import { useRefreshHousehold } from '@/features/chores/data';
 import { MemberGate } from '@/features/gate';
-import { asApiError, savePantryItem } from '@/lib/api';
+import { creatableCategories } from '@/features/pantry/PantryScreen';
+import { asApiError, listPantryGrants, savePantryItem } from '@/lib/api';
 import { useMember } from '@/lib/session';
 import { theme } from '@/theme';
-import { Banner, Button, Chip, Screen, Text } from '@/ui/core';
+import { Banner, Button, Chip, EmptyState, ErrorState, LoadingRows, Screen, Text } from '@/ui/core';
 import { Field, FormSection } from '@/ui/forms';
 
 const { space } = theme;
 type Errors = Partial<Record<'name' | 'category' | 'unit' | 'quantity' | 'threshold', string>>;
 
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
 function NewItem() {
-  const { workspaceId } = useMember();
+  const { workspaceId, isOwner, membershipId } = useMember();
   const refresh = useRefreshHousehold();
+  // A helper's groups come from a fresh read on every visit, so a revoked or stale
+  // permission (an old link, a second device) never offers a group the server would refuse.
+  const grants = useQuery({ queryKey: ['pantry', 'grants', workspaceId], queryFn: () => listPantryGrants(workspaceId), enabled: !isOwner, refetchOnMount: 'always' });
+  const checking = !isOwner && (grants.isPending || (grants.isFetching && !grants.isFetchedAfterMount));
+  const allowed = isOwner ? [...PANTRY_CATEGORIES] : grants.isError ? [] : creatableCategories(membershipId, grants.data ?? []);
   const [name, setName] = useState('');
-  const [category, setCategory] = useState<PantryCategory | null>(null);
+  const [picked, setCategory] = useState<PantryCategory | null>(null);
+  // A group that is no longer allowed drops out; with only one allowed, it is chosen.
+  const category = picked && allowed.includes(picked) ? picked : allowed.length === 1 ? allowed[0] : null;
   const [unit, setUnit] = useState<Unit | null>(null);
   const [quantity, setQuantity] = useState('');
   const [threshold, setThreshold] = useState('');
@@ -27,8 +38,10 @@ function NewItem() {
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const key = useRef(Crypto.randomUUID());
+  const inFlight = useRef(false);
 
   const save = async () => {
+    if (inFlight.current) return;
     const clean = name.trim().replace(/\s+/g, ' ');
     const q = parseQuantity(quantity, unit);
     const t = parseQuantity(threshold.trim() === '' ? '0' : threshold, unit);
@@ -43,6 +56,7 @@ function NewItem() {
     setFailure(first ? `Not saved yet. ${first}` : null);
     if (first || !category || !unit || !q.ok || !t.ok) return;
 
+    inFlight.current = true;
     setSaving(true);
     try {
       const made = await savePantryItem(workspaceId, { name: clean, category, unit, quantity: q.text, lowThreshold: t.text }, key.current);
@@ -50,12 +64,46 @@ function NewItem() {
       router.replace({ pathname: '/pantry-item/[id]', params: { id: made.item_id } });
     } catch (e) {
       const error = asApiError(e).app;
+      // An uncertain network failure may have saved: keep the key and every value so
+      // "Try again" returns the same item instead of adding a second one.
       if (error.kind !== 'network') key.current = Crypto.randomUUID();
       setFailure(error.message);
+      // The owner may have just changed this helper's groups: read them again.
+      if (!isOwner && (error.kind === 'permission' || error.kind === 'not_found')) void grants.refetch();
     } finally {
+      inFlight.current = false;
       setSaving(false);
     }
   };
+
+  if (checking) {
+    return (
+      <Screen title="Add a pantry item" back>
+        <LoadingRows rows={3} label="Checking which groups you can add to" />
+      </Screen>
+    );
+  }
+  if (!isOwner && grants.isError) {
+    return (
+      <Screen title="Add a pantry item" back>
+        <ErrorState message={`Your pantry permissions could not be checked, so nothing can be added yet. ${asApiError(grants.error).app.message}`} onRetry={() => void grants.refetch()} />
+      </Screen>
+    );
+  }
+  if (allowed.length === 0) {
+    return (
+      <Screen title="Add a pantry item" back>
+        <EmptyState
+          icon="lock-outline"
+          title="You cannot add pantry items now"
+          body="The owner has not allowed you to add items to any group, or that permission was removed. Ask the owner to turn on Can add items for a group in Helpers."
+          actionLabel="Back to the pantry"
+          onAction={leave}
+        />
+        <Button label="Check again" variant="secondary" icon="refresh" busyLabel={grants.isFetching ? 'Checking…' : null} onPress={() => void grants.refetch()} />
+      </Screen>
+    );
+  }
 
   return (
     <Screen
@@ -70,10 +118,15 @@ function NewItem() {
       <FormSection title="The item">
         <Field label="Name" hint="Like Bigas, Mantika or Sabong panlaba." value={name} onChangeText={setName} error={errors.name} maxLength={80} autoCapitalize="sentences" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }} accessibilityRole="radiogroup" accessibilityLabel="Group">
-          {PANTRY_CATEGORIES.map((c) => (
+          {allowed.map((c) => (
             <Chip key={c} label={PANTRY_CATEGORY_LABEL[c]} selected={category === c} onPress={() => setCategory(c)} />
           ))}
         </View>
+        {!isOwner ? (
+          <Text variant="small" tone="muted">
+            Only the groups the owner lets you add to are shown.
+          </Text>
+        ) : null}
         {errors.category ? (
           <Text variant="small" tone="danger" accessibilityRole="alert">
             {errors.category}
@@ -116,7 +169,9 @@ function NewItem() {
         />
       </FormSection>
       <Text variant="small" tone="muted">
-        New items are private to you. Share an item with a helper from its own screen.
+        {isOwner
+          ? 'Helpers with access to this group can see new items in it. You can also share an individual item from its own screen.'
+          : 'The owner sees every item you add. Changing its amount later needs Can update from the owner.'}
       </Text>
     </Screen>
   );
@@ -124,7 +179,7 @@ function NewItem() {
 
 export default function NewPantryItemRoute() {
   return (
-    <MemberGate ownerOnly>
+    <MemberGate>
       <NewItem />
     </MemberGate>
   );

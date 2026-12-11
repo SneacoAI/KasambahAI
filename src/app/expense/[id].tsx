@@ -98,7 +98,7 @@ function Detail({ detail, onChanged }: { detail: ExpenseDetail; onChanged: () =>
         <Button label="Ask for a correction" variant="secondary" onPress={() => open('request_correction')} />
       </>
     ) : isOwner && e.status === 'approved' ? (
-      <Button label={r ? `Mark ${formatPeso(r.amount_centavos)} as paid` : 'Mark as paid'} icon="cash-check" onPress={() => open('pay')} />
+      <Button label={r ? `Mark ${formatPeso(r.amount_centavos)} as paid` : 'Mark as paid'} icon="receipt-text-check-outline" onPress={() => open('pay')} />
     ) : mine && e.status === 'needs_correction' ? (
       <Button label="Correct and resend" icon="pencil-outline" onPress={() => router.push({ pathname: '/expense/new', params: { fix: e.id } })} />
     ) : null;
@@ -114,7 +114,7 @@ function Detail({ detail, onChanged }: { detail: ExpenseDetail; onChanged: () =>
 
       {failure ? <Banner message={failure} /> : null}
       {e.status === 'paid' && payment ? (
-        <SuccessMoment tone="done" icon="cash-check" title={mine && !isOwner ? 'Bayad na.' : 'Paid'} body={`${formatPeso(payment.amount_centavos)} by ${METHOD_LABEL[payment.method]} on ${formatDate(payment.paid_on)}${payment.reference ? ` · ${payment.reference}` : ''}. Recorded by the owner; this app does not move money.`} />
+        <SuccessMoment tone="done" icon="receipt-text-check-outline" title={mine && !isOwner ? 'Bayad na.' : 'Paid'} body={`${formatPeso(payment.amount_centavos)} by ${METHOD_LABEL[payment.method]} on ${formatDate(payment.paid_on)}${payment.reference ? ` · ${payment.reference}` : ''}. Recorded by the owner; this app does not move money.`} />
       ) : null}
       {e.status === 'approved' && !isOwner ? <Banner tone="info" message="Approved. The owner will pay you back and record it here." /> : null}
       {e.status === 'pending' && !isOwner ? <Banner tone="waiting" message="Sent. Waiting for the owner to review it." /> : null}

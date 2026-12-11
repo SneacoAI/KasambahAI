@@ -3,9 +3,8 @@
  * Supabase stack. Two synthetic households, separate owners and helpers.
  * The tests in this file run in order and build on each other.
  */
-import { execSync } from 'node:child_process';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { isCompletedToday, isDueToday } from '@/domain/chores';
 import { datesBetween, type Schedule } from '@/domain/recurrence';
@@ -15,6 +14,8 @@ import {
   adminClient,
   anonClient,
   call,
+  clearInvitationRates,
+  clientForSession,
   createHousehold,
   expectRefused,
   finalize,
@@ -26,8 +27,13 @@ import {
   objectPath,
   PEOPLE,
   PNG_BYTES,
+  previewInvitation,
+  reconnectHelper,
+  redeemInvitation,
   requestUpload,
+  setHelperAccess,
   signIn,
+  sql,
   uploadPhoto,
   userId,
 } from './helpers';
@@ -35,12 +41,6 @@ import {
 const BUCKET = 'household-media';
 const today = manilaToday();
 const admin = adminClient();
-
-function sql(statement: string): string {
-  return execSync(`docker exec supabase_db_kasambahai psql -U postgres -d postgres -At -c "${statement}"`, {
-    encoding: 'utf8',
-  }).trim();
-}
 
 type Household = { client: SupabaseClient; workspaceId: string; membershipId: string };
 type Member = { client: SupabaseClient; membershipId: string };
@@ -90,6 +90,8 @@ beforeAll(async () => {
   outsider = await signIn('outsider');
 });
 
+beforeEach(clearInvitationRates);
+
 // ---------------------------------------------------------------------------
 describe('accounts and QR joining (M1)', () => {
   it('refuses every command without a session', async () => {
@@ -98,14 +100,6 @@ describe('accounts and QR joining (M1)', () => {
     expect(res.error).toBeTruthy();
     const read = await anon.from('workspaces').select('id');
     expect(read.data ?? []).toHaveLength(0);
-  });
-
-  it('gives no session for a wrong verification code', async () => {
-    const client = anonClient();
-    await client.auth.signInWithOtp({ phone: PEOPLE.spare2.phone });
-    const res = await client.auth.verifyOtp({ phone: PEOPLE.spare2.phone, token: '000000', type: 'sms' });
-    expect(res.error).toBeTruthy();
-    expect(res.data.session).toBeNull();
   });
 
   it('creating a household twice returns the same household', async () => {
@@ -119,39 +113,35 @@ describe('accounts and QR joining (M1)', () => {
     await expectRefused(B.client.rpc('create_invitation', { p_workspace: A.workspaceId }), 'not_found', 404);
   });
 
-  it('looking at a QR code does not use it, and shows only the household name', async () => {
+  it('looking at a QR code does not use it, and shows only invitation metadata', async () => {
     const invite = await call(A.client, 'create_invitation', { p_workspace: A.workspaceId });
     expect(invite.token).toMatch(/^[0-9a-f]{64}$/);
-    const helper = await signIn('helperA1');
 
-    const preview = await call(helper, 'preview_invitation', { p_token: invite.token });
-    expect(preview).toMatchObject({ status: 'valid', household_name: 'Dela Cruz household' });
-    expect(Object.keys(preview).sort()).toEqual(['expires_at', 'household_name', 'status']);
+    const preview = await previewInvitation(invite.token);
+    expect(preview.status).toBe(200);
+    expect(preview.body).toEqual({
+      status: 'valid', kind: 'join', household_name: 'Dela Cruz household', expires_at: invite.expires_at,
+    });
 
-    // Before joining: no access to anything in the household.
-    expect((await helper.from('workspaces').select('id')).data).toHaveLength(0);
-    expect((await helper.from('memberships').select('id')).data).toHaveLength(0);
+    expect((await outsider.from('workspaces').select('id')).data).toHaveLength(0);
+    expect((await outsider.from('memberships').select('id')).data).toHaveLength(0);
 
-    const joined = await call(helper, 'accept_invitation', { p_token: invite.token, p_display_name: PEOPLE.helperA1.name });
-    expect(joined).toMatchObject({ ok: true, workspace_id: A.workspaceId, already_member: false });
-    A1 = { client: helper, membershipId: joined.membership_id };
-
-    // Same person, same code again: same membership, still one row.
-    const again = await call(helper, 'accept_invitation', { p_token: invite.token, p_display_name: 'Changed Name' });
-    expect(again).toMatchObject({ ok: true, membership_id: A1.membershipId, already_member: true });
-    const rows = await admin.from('memberships').select('id').eq('workspace_id', A.workspaceId).eq('user_id', await userId(helper));
+    const joined = await redeemInvitation(invite.token, {
+      display_name: PEOPLE.helperA1.name, contact_phone: PEOPLE.helperA1.contactPhone,
+    });
+    expect(joined.body).toMatchObject({ ok: true, workspace_id: A.workspaceId, kind: 'join' });
+    const client = await clientForSession(joined.body.session);
+    A1 = { client, membershipId: joined.body.membership_id };
+    expect((await redeemInvitation(invite.token, { display_name: 'Changed Name' })).body).toEqual({ ok: false, reason: 'used' });
+    const rows = await admin.from('memberships').select('id').eq('workspace_id', A.workspaceId).eq('user_id', await userId(client));
     expect(rows.data).toHaveLength(1);
-
-    // A different person cannot reuse the consumed code.
-    const reuse = await call(outsider, 'accept_invitation', { p_token: invite.token, p_display_name: 'Someone Else' });
-    expect(reuse).toEqual({ ok: false, reason: 'used' });
     await expectRefused(A.client.rpc('revoke_invitation', { p_invitation: invite.invitation_id }), 'invitation_already_used', 409);
   });
 
-  it('the helper appears on the owner list with the verified number, without owner data entry', async () => {
+  it('the helper appears on the owner list with the optional contact number, without owner data entry', async () => {
     const members = await call<any[]>(A.client, 'list_members', { p_workspace: A.workspaceId });
     const helper = members.find((m) => m.membership_id === A1.membershipId);
-    expect(helper).toMatchObject({ role: 'helper', status: 'active', display_name: PEOPLE.helperA1.name, phone: PEOPLE.helperA1.phone });
+    expect(helper).toMatchObject({ role: 'helper', status: 'active', display_name: PEOPLE.helperA1.name, phone: PEOPLE.helperA1.contactPhone });
 
     const inbox = await A.client.from('notifications').select('kind, summary, source_id').eq('kind', 'member_joined');
     expect(inbox.data).toHaveLength(1);
@@ -162,44 +152,35 @@ describe('accounts and QR joining (M1)', () => {
 
   it('refuses expired and revoked codes', async () => {
     const expired = await call(A.client, 'create_invitation', { p_workspace: A.workspaceId });
-    await admin.from('invitations').update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq('id', expired.invitation_id);
-    const helper = await signIn('helperA2');
-    expect(await call(helper, 'preview_invitation', { p_token: expired.token })).toMatchObject({ status: 'expired', household_name: null });
-    expect(await call(helper, 'accept_invitation', { p_token: expired.token, p_display_name: 'x' })).toEqual({ ok: false, reason: 'expired' });
+    const changed = await admin.from('invitations').update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq('id', expired.invitation_id);
+    expect(changed.error).toBeNull();
+    expect((await previewInvitation(expired.token)).body).toMatchObject({ status: 'expired', household_name: null });
+    expect((await redeemInvitation(expired.token, { display_name: 'x' })).body).toEqual({ ok: false, reason: 'expired' });
 
     const revoked = await call(A.client, 'create_invitation', { p_workspace: A.workspaceId });
     await call(A.client, 'revoke_invitation', { p_invitation: revoked.invitation_id });
-    expect(await call(helper, 'accept_invitation', { p_token: revoked.token, p_display_name: 'x' })).toEqual({ ok: false, reason: 'revoked' });
-    expect((await admin.from('memberships').select('id').eq('user_id', await userId(helper))).data).toHaveLength(0);
+    expect((await redeemInvitation(revoked.token, { display_name: 'x' })).body).toEqual({ ok: false, reason: 'revoked' });
   });
 
   it('two people racing for one code produce exactly one new member', async () => {
     const invite = await call(A.client, 'create_invitation', { p_workspace: A.workspaceId });
-    const p2 = await signIn('helperA2');
-    const p3 = await signIn('spare1');
     const [r2, r3] = await Promise.all([
-      call(p2, 'accept_invitation', { p_token: invite.token, p_display_name: PEOPLE.helperA2.name }),
-      call(p3, 'accept_invitation', { p_token: invite.token, p_display_name: PEOPLE.spare1.name }),
+      redeemInvitation(invite.token, { display_name: PEOPLE.helperA2.name }),
+      redeemInvitation(invite.token, { display_name: PEOPLE.spare1.name }),
     ]);
-    expect([r2.ok, r3.ok].filter(Boolean)).toHaveLength(1);
-    const loser = r2.ok ? r3 : r2;
+    expect([r2.body.ok, r3.body.ok].filter(Boolean)).toHaveLength(1);
+    const winner = r2.body.ok ? r2.body : r3.body;
+    const loser = r2.body.ok ? r3.body : r2.body;
     expect(loser).toEqual({ ok: false, reason: 'used' });
 
-    // The other helper gets a fresh code from the owner, as the product flow requires.
-    const fresh = await joinHousehold(A.client, A.workspaceId, r2.ok ? 'spare1' : 'helperA2');
-    A2 = { client: p2, membershipId: r2.ok ? r2.membership_id : fresh.membershipId };
-    S1 = { client: p3, membershipId: r3.ok ? r3.membership_id : fresh.membershipId };
+    const joined = { client: await clientForSession(winner.session), membershipId: winner.membership_id };
+    const fresh = await joinHousehold(A.client, A.workspaceId, r2.body.ok ? 'spare1' : 'helperA2');
+    A2 = r2.body.ok ? joined : fresh;
+    S1 = r2.body.ok ? fresh : joined;
+    B1 = await joinHousehold(B.client, B.workspaceId, 'helperB1');
 
     const members = await call<any[]>(A.client, 'list_members', { p_workspace: A.workspaceId });
     expect(members.filter((m) => m.role === 'helper')).toHaveLength(3);
-  });
-
-  it('a person already in one household cannot join another', async () => {
-    B1 = await joinHousehold(B.client, B.workspaceId, 'helperB1');
-    const invite = await call(A.client, 'create_invitation', { p_workspace: A.workspaceId });
-    const res = await call(B1.client, 'accept_invitation', { p_token: invite.token, p_display_name: 'x' });
-    expect(res).toEqual({ ok: false, reason: 'already_in_household' });
-    await call(A.client, 'revoke_invitation', { p_invitation: invite.invitation_id });
   });
 
   it('never lets the client choose a role or write memberships directly', async () => {
@@ -221,17 +202,12 @@ describe('accounts and QR joining (M1)', () => {
     expect((await A1.client.from('invitations').select('id')).data).toHaveLength(0);
   });
 
-  it('caps open QR codes and throttles guessing', async () => {
+  it('caps open QR codes', async () => {
     const open: string[] = [];
     for (let i = 0; i < 5; i++) open.push((await call(A.client, 'create_invitation', { p_workspace: A.workspaceId })).invitation_id);
     await expectRefused(A.client.rpc('create_invitation', { p_workspace: A.workspaceId }), 'too_many_open_invitations', 429);
     for (const id of open) await call(A.client, 'revoke_invitation', { p_invitation: id });
 
-    for (let i = 0; i < 10; i++) {
-      const guess = await call(outsider, 'preview_invitation', { p_token: `${i}`.padStart(64, 'f') });
-      expect(guess.status).toBe('not_found');
-    }
-    await expectRefused(outsider.rpc('preview_invitation', { p_token: 'e'.repeat(64) }), 'too_many_attempts', 429);
   });
 });
 
@@ -252,7 +228,7 @@ describe('household isolation and helper privacy (M10)', () => {
     const members = await call<any[]>(A1.client, 'list_members', { p_workspace: A.workspaceId });
     expect(members).toHaveLength(2);
     expect(members.find((m) => m.role === 'owner').phone).toBeNull();
-    expect(members.find((m) => m.membership_id === A1.membershipId).phone).toBe(PEOPLE.helperA1.phone);
+    expect(members.find((m) => m.membership_id === A1.membershipId).phone).toBe(PEOPLE.helperA1.contactPhone);
 
     expect((await A1.client.from('profiles').select('user_id').eq('user_id', await userId(A2.client))).data).toHaveLength(0);
   });
@@ -280,7 +256,7 @@ describe('household isolation and helper privacy (M10)', () => {
       "select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')",
     );
     expect(exposed).toBe('0');
-    expect(sql("select has_function_privilege('authenticated', 'public.internal_finalize_attachment(uuid, boolean, text, int, text)', 'execute')")).toBe('f');
+    expect(sql("select has_function_privilege('authenticated', 'public.internal_finalize_attachment(uuid, boolean, text, int, text, uuid)', 'execute')")).toBe('f');
     // Every public table has RLS on.
     expect(sql("select count(*) from pg_tables where schemaname = 'public' and not rowsecurity")).toBe('0');
   });
@@ -712,9 +688,10 @@ describe('removing a helper', () => {
     const path = await objectPath(admin, photo);
     expect((await S1.client.storage.from(BUCKET).download(path)).error).toBeNull();
 
-    await expectRefused(A1.client.rpc('set_member_status', { p_membership: S1.membershipId, p_active: false }), 'not_found', 404);
+    await expectRefused(A1.client.rpc('set_member_status', { p_membership: S1.membershipId, p_active: false }), 'owner_only', 403);
     await expectRefused(B.client.rpc('set_member_status', { p_membership: S1.membershipId, p_active: false }), 'not_found', 404);
-    const removed = await call(A.client, 'set_member_status', { p_membership: S1.membershipId, p_active: false });
+    const invite = await call(A.client, 'create_rebind_invitation', { p_membership: S1.membershipId });
+    const removed = await setHelperAccess(A.client, S1.membershipId, false);
     expect(removed).toMatchObject({ active: false });
     expect(removed.unresolved_assignments).toBeGreaterThan(0); // reported to the owner, never auto-reassigned
 
@@ -725,9 +702,7 @@ describe('removing a helper', () => {
     await expectRefused(submit(S1, occ, [photo]), 'not_found', 404);
     await expectRefused(requestUpload(S1.client, A.workspaceId, 'chore_completion', occ.id), 'not_found', 404);
 
-    const invite = await call(A.client, 'create_invitation', { p_workspace: A.workspaceId });
-    expect(await call(S1.client, 'accept_invitation', { p_token: invite.token, p_display_name: 'x' })).toEqual({ ok: false, reason: 'inactive_member' });
-    await call(A.client, 'revoke_invitation', { p_invitation: invite.invitation_id });
+    expect((await redeemInvitation(invite.token)).body).toEqual({ ok: false, reason: 'revoked' });
 
     // The owner still sees the person and their open work.
     const members = await call<any[]>(A.client, 'list_members', { p_workspace: A.workspaceId });
@@ -738,8 +713,10 @@ describe('removing a helper', () => {
 
   it('the last owner cannot be removed, and the owner can restore a helper', async () => {
     await expectRefused(A.client.rpc('set_member_status', { p_membership: A.membershipId, p_active: false }), 'final_owner', 409);
-    const restored = await call(A.client, 'set_member_status', { p_membership: S1.membershipId, p_active: true });
-    expect(restored.active).toBe(true);
+    const restored = await setHelperAccess(A.client, S1.membershipId, true);
+    expect(restored).toMatchObject({ active: true, reconnect_required: true });
+    expect((await S1.client.from('occurrences').select('id')).data).toEqual([]);
+    S1.client = await reconnectHelper(A.client, S1.membershipId);
     expect((await S1.client.from('occurrences').select('id')).data!.length).toBeGreaterThan(0);
   });
 });

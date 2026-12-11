@@ -1,44 +1,34 @@
-import { BricolageGrotesque_500Medium, BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque';
-import { HankenGrotesk_400Regular, HankenGrotesk_500Medium, HankenGrotesk_700Bold } from '@expo-google-fonts/hanken-grotesk';
+import { HankenGrotesk_400Regular, HankenGrotesk_500Medium, HankenGrotesk_600SemiBold, HankenGrotesk_700Bold, HankenGrotesk_800ExtraBold } from '@expo-google-fonts/hanken-grotesk';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { queryClient, SessionProvider, useAppFocusRefetch } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
 import { color } from '@/theme';
-import { ErrorState, Screen } from '@/ui/core';
-
-void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+import { ErrorState, Screen, useReducedMotion } from '@/ui/core';
 
 export default function RootLayout() {
   const [fontsReady, fontError] = useFonts({
-    BricolageGrotesque_500Medium,
-    BricolageGrotesque_700Bold,
     HankenGrotesk_400Regular,
     HankenGrotesk_500Medium,
+    HankenGrotesk_600SemiBold,
     HankenGrotesk_700Bold,
+    HankenGrotesk_800ExtraBold,
   });
   useAppFocusRefetch();
+  const reduced = useReducedMotion();
 
-  // If the fonts fail the app still opens in the system face; it must never hang on a splash.
-  const ready = fontsReady || Boolean(fontError);
-  useEffect(() => {
-    if (ready) void SplashScreen.hideAsync().catch(() => undefined);
-  }, [ready]);
-  if (!ready) return null;
+  // If the fonts fail the app still opens in the system face; it must never hang on a blank page.
+  if (!fontsReady && !fontError) return null;
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
       {isConfigured ? (
         <QueryClientProvider client={queryClient}>
           <SessionProvider>
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.paper }, animation: 'fade', animationDuration: 200 }} />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.canvas }, animation: reduced ? 'none' : 'fade', animationDuration: 200 }} />
           </SessionProvider>
         </QueryClientProvider>
       ) : (

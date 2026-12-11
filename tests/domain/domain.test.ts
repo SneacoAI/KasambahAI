@@ -236,19 +236,29 @@ describe('chore status rules', () => {
 describe('QR invitation payloads', () => {
   const token = 'a'.repeat(32) + '0123456789abcdef'.repeat(2);
 
-  it('round-trips a join link', () => {
-    expect(parseJoinPayload(buildJoinLink(token))).toBe(token);
+  it('builds an HTTPS join link a phone camera can open', () => {
+    expect(buildJoinLink('https://app.example.ph', token)).toBe(`https://app.example.ph/join?t=${token}`);
+    expect(buildJoinLink('https://app.example.ph/', token)).toBe(`https://app.example.ph/join?t=${token}`);
+  });
+
+  it('round-trips a join link or a bare code', () => {
+    const link = buildJoinLink('https://app.example.ph', token);
+    expect(parseJoinPayload(link)).toBe(token);
     expect(parseJoinPayload(token.toUpperCase())).toBe(token);
-    expect(parseJoinPayload(`  ${buildJoinLink(token)}  `)).toBe(token);
+    expect(parseJoinPayload(`  ${link}  `)).toBe(token);
+    expect(parseJoinPayload(`http://localhost:8081/join?t=${token}`)).toBe(token);
+    expect(parseJoinPayload(`https://app.example.ph/join/?x=1&t=${token}#top`)).toBe(token);
   });
 
   it('rejects anything that is not our token', () => {
     expect(parseJoinPayload('')).toBeNull();
     expect(parseJoinPayload(null)).toBeNull();
-    expect(parseJoinPayload('https://example.com/join?t=' + token)).toBeNull();
-    expect(parseJoinPayload('kasambahai://join?t=short')).toBeNull();
+    expect(parseJoinPayload(`kasambahai://join?t=${token}`)).toBeNull();
+    expect(parseJoinPayload(`https://app.example.ph/other?t=${token}`)).toBeNull();
+    expect(parseJoinPayload(`https://app.example.ph/join?t=${token}0`)).toBeNull();
+    expect(parseJoinPayload('https://app.example.ph/join?t=short')).toBeNull();
     expect(parseJoinPayload(token.slice(1))).toBeNull();
-    expect(parseJoinPayload('kasambahai://join?workspace=1&role=owner')).toBeNull();
+    expect(parseJoinPayload('https://app.example.ph/join?workspace=1&role=owner')).toBeNull();
   });
 
   it('counts down to expiry without going negative', () => {
@@ -262,6 +272,23 @@ describe('QR invitation payloads', () => {
 });
 
 describe('error wording', () => {
+  it('words the web auth and QR enrollment codes', () => {
+    expect(toAppError({ message: 'email_not_verified' }).kind).toBe('permission');
+    expect(toAppError({ message: 'owner_account_required' }).message).toMatch(/owner email/);
+    expect(toAppError({ code: 'invalid_contact_phone' }).message).toMatch(/leave it blank/);
+    expect(toAppError({ code: 'session_issue_failed' }).message).toMatch(/reconnect QR/);
+    expect(toAppError({ code: 'upload_expired' }).message).toMatch(/timed out/);
+    expect(toAppError({ code: 'helper_inactive' }).kind).toBe('conflict');
+    expect(toAppError({ message: 'phone_not_verified' }).kind).toBe('unknown');
+  });
+
+  it('maps Supabase email-auth failures', () => {
+    expect(toAppError({ message: 'Token has expired or is invalid', code: 'otp_expired' }).code).toBe('otp_invalid');
+    expect(toAppError({ message: 'Email rate limit exceeded', code: 'over_email_send_rate_limit' }).code).toBe('email_rate_limited');
+    expect(toAppError({ message: 'JWT expired', code: 'PGRST301' }).code).toBe('not_signed_in');
+    expect(toAppError({ message: 'Session from session_id claim in JWT does not exist', code: 'session_not_found' }).code).toBe('not_signed_in');
+  });
+
   it('maps server codes to actionable copy', () => {
     const stale = toAppError({ message: 'stale_version', code: 'PT409' });
     expect(stale.kind).toBe('conflict');

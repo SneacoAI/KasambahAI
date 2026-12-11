@@ -74,7 +74,7 @@ function EventDetail({ event, onChanged }: { event: ChildOccurrence; onChanged: 
       {failure ? <Banner message={failure} /> : null}
 
       {event.status === 'done' ? (
-        <SuccessMoment tone="done" icon="check-bold" title="Tapos na." body={event.completed_at ? `Marked done at ${formatInstantTime(event.completed_at, timezone)}.` : 'Marked done.'} />
+        <SuccessMoment tone="done" icon="check" title="Tapos na." body={event.completed_at ? `Marked done at ${formatInstantTime(event.completed_at, timezone)}.` : 'Marked done.'} />
       ) : null}
       {event.status === 'acknowledged' ? (
         <SuccessMoment

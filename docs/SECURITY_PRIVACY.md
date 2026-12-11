@@ -11,7 +11,7 @@ Revision 2 includes receipts, finances and child/medicine records in Phase 1. Th
 | Expense details/receipt | Household read/review | Own claims/status only |
 | Spending, pending household amount, chart | Owner only | Denied including aggregates/exports |
 | Settlement/void | Owner only | Read own result; no approval/payment commands |
-| Pantry | Household manage | Explicit item/category view/update/create grants |
+| Pantry | Household manage, including metadata, archives and grants | Explicit item/category view and update, with category-only permission to add and set initial stock |
 | Shopping | Household manage | Assigned/permitted lines and authorized restock |
 | Child profile | Manage | Minimum identity for assigned work |
 | School/meal/medicine/general child notes | Manage/version/share | Only specifically shared records; assignment alone does not unlock whole child |
@@ -26,7 +26,23 @@ Verify sessions and current membership. RLS on all exposed tables/private Storag
 
 Server-only credentials never enter public bundles. Direct Data API calls cannot bypass workflow rules. Protect cookie writes against CSRF where applicable, use narrow CORS and auth/upload/join rate limits. Redact access tokens, OTPs, QR links, contact details and file URLs.
 
-QR grants temporary helper membership, not permanent login. One-use expiry and verified phone reduce abuse; whoever holds a valid QR and verifies their own phone may redeem it first. Owner visibility/revocation and in-person presentation matter. [QR_ONBOARDING.md](QR_ONBOARDING.md).
+Pantry creation checks the helper's active membership and exact household/category grant before looking up a retry. A retry also requires visibility of the active item. Revoking a category grant removes the access it supplied. Separate item grants still apply. Active item names remain unique across the household. A generic helper conflict hides the existing item's details, while success or failure can still reveal whether a name is taken.
+
+QR grants helper membership and a restricted browser session, not an account the helper can sign in to elsewhere (ADR-028). One-use short expiry, IP-hashed attempt limits and in-person presentation reduce abuse; whoever holds a valid QR may redeem it first, and no phone verification binds it to a person. Owner visibility, immediate revocation and the Reconnect QR matter. The optional mobile number is contact information only: owners and the helper themself can read it, other helpers cannot, and it is never a login. [QR_ONBOARDING.md](QR_ONBOARDING.md).
+
+## Web sessions and browser hardening
+
+Browser-only web app (ADR-028). Owners hold a verified email session; helpers hold a server-minted session whose actor type is read only from server-set app metadata. Both sessions live in the browser's `localStorage`, so any script running on the app's origin could read them. That residual risk was accepted with these required controls:
+
+- **Security headers on every app response**, set by the web host (exact values and verification steps: [OPERATIONS.md](OPERATIONS.md) "Web hosting requirements"): a strict `Content-Security-Policy` with `script-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'` and `connect-src` limited to the app and its Supabase project; `Referrer-Policy: no-referrer`; `X-Content-Type-Options: nosniff`; HSTS once HTTPS is confirmed. No host is chosen yet, so none of this is configured or verified on a live site.
+- **No third-party scripts, analytics or embeds** on any page, including `/join` and `/auth/confirm`.
+- **Tokens never linger in URLs.** `/join` takes `?t=` and `/auth/confirm` takes `?token_hash=`/`?code=` out of the address bar and history at once; the HTML also carries `<meta name="referrer" content="no-referrer">`. A scanned QR waits only in `sessionStorage` for that tab.
+- **Email links need a tap.** Loading `/auth/confirm` never signs anyone in.
+- **Dead sessions are dropped locally.** When the server refuses a session (`not_signed_in`, or `not_found` for a helper whose access was turned off or moved), the app signs out on this browser and clears cached data.
+- **Short production token lifetime** (access token 15–30 minutes, refresh token rotation) so a revoked helper token is useless quickly even outside the app; revocation is already immediate on the server.
+- **No service credentials in the bundle.** Only the public Supabase URL and publishable key are `EXPO_PUBLIC_*`; check each release export (see OPERATIONS.md).
+
+If this residual risk becomes unacceptable, the alternative John declined for now is a same-origin HttpOnly-cookie backend.
 
 ## Private content
 
