@@ -1,10 +1,20 @@
 # Current project state
 
+## 2026-12-13 — Production smoke QA of the /join scanner passed
+
+- This supersedes the "camera was not tapped" and "no recorded result here yet" notes in the release entry below.
+- Interactive production smoke QA passed (Gemini 4 Hydrogen Medium, headless Chromium; receipt `C:/Users/johnk/AppData/Roaming/orca/agy-sessions/0a73ae46094577f523dbad695ce2f4e2/brain/73880add-0655-4079-9d52-e531b8d4f5c1/prod-smoke-qa-report.md`). Target: `https://kasambahai.vercel.app/join`, deployment `dpl_DYWL5gWV3JABbSKmMmka3HZACPqc` built from `dc71e14`. No users, codes, invites, emails, or Supabase/Vercel settings were touched.
+  - At 390x844, 320x640 and 1280x800: HTTP 200 under the production CSP; 0 console errors, page errors, failed requests, HTTP >= 400 responses or CSP violations; no horizontal overflow; no camera on load; **Scan QR code** and the manual household code fallback visible. Typing a code enabled Continue; nothing was submitted.
+  - Fake-camera smoke on the live site (injected canvas stream, no QR payload): `getUserMedia` was called only after the tap, once, video only with the rear camera preferred; the inline video and **Stop camera** appeared; Stop camera removed the video and restored **Scan QR code**.
+  - Without a camera grant, headless Chromium's real `NotAllowedError` path showed the blocked-camera message, **Try the camera again** and the manual code field.
+- Not verified: QR decode or redemption on production, any real phone camera (iPhone Safari, Android Chrome, native `BarcodeDetector`, in-app WebViews), and whole-app flows. QR redemption stays unavailable until hosted Edge Functions and migrations are deployed and verified.
+- A docs-only commit after `dc71e14` also produced a `READY` production deployment, `dpl_D1y38k2QM6xbanMCzjaAK1NQHndA`, with the same app code; the QA above ran against `dpl_DYWL5gWV3JABbSKmMmka3HZACPqc`.
+
 ## 2026-12-13 — QR scanner released to Vercel production
 
 - Committed and pushed to GitHub `SneacoAI/KasambahAI` `main` as `dc71e145192b738dd3ee4044c6289ec9cc1bf27d` (`dc71e14`, "Add in-browser QR scanner to /join"; push `864bda9..dc71e14`). Vercel production deployment `dpl_DYWL5gWV3JABbSKmMmka3HZACPqc` built from `dc71e14` is `READY` and serves `https://kasambahai.vercel.app` (also `https://project-k11e4.vercel.app`). This supersedes the "uncommitted, not deployed" and "Pending: production rollout" notes in the entry below. Later docs-only commits to `main` start new production builds of the same app code.
 - Verified on production (route visibility only, headless Chromium, release task `task_8d1f4434fc40`): `GET /join` returns 200 with the unchanged production CSP and no `Permissions-Policy`; the **Scan QR code** button, manual code field and disabled Continue button render; 0 console errors, failed requests or CSP violations.
-- Not verified on production: the camera was not tapped, so camera start, decode, Stop camera and teardown on the live site are unexercised (covered only by local QA `task_48d0184a8118` and `npm run qa:scanner`). A separate production smoke QA was dispatched and has no recorded result here yet.
+- Not verified on production (superseded by the production smoke QA entry above): the camera was not tapped, so camera start, decode, Stop camera and teardown on the live site are unexercised (covered only by local QA `task_48d0184a8118` and `npm run qa:scanner`). A separate production smoke QA was dispatched and has no recorded result here yet.
 - Still blocked: QR redemption. Hosted migrations and the four Edge Functions (`preview-invitation`, `redeem-invitation`, `manage-helper-access`, `finalize-attachment`) are not deployed or verified, so a scan reaches `/join-confirm` but cannot preview or join. No real phone testing has been done (iPhone Safari, Android Chrome, in-app WebViews, native `BarcodeDetector`, screen readers, 200% zoom).
 
 ## 2026-12-13 — In-browser QR scanner on /join (built; released as `dc71e14`, see above)

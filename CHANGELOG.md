@@ -1,9 +1,14 @@
 # Changelog
 
+## 2026-12-13 — Production smoke QA of the /join scanner passed
+
+- Documentation-only correction: production smoke QA of `https://kasambahai.vercel.app/join` (deployment `dpl_DYWL5gWV3JABbSKmMmka3HZACPqc`, `dc71e14`) passed, superseding the "camera was not tapped on production" line below. Gemini 4 Hydrogen Medium, headless Chromium, at 390x844, 320x640 and 1280x800: HTTP 200, 0 console, page, network, HTTP >= 400 or CSP errors, no horizontal overflow, scanner and manual code fallback visible. A fake-camera smoke confirmed tap-only `getUserMedia` and Stop camera teardown; without a camera grant the blocked-camera fallback rendered.
+- Not verified: QR decode or redemption on production, real phone cameras and whole-app flows. QR redemption stays unavailable until hosted Edge Functions and migrations are deployed and verified.
+
 ## 2026-12-13 — QR scanner released to Vercel production
 
 - Documentation-only status correction. The scanner entry below was committed and pushed to `main` as `dc71e14` (`dc71e145192b738dd3ee4044c6289ec9cc1bf27d`) and deployed as Vercel production `dpl_DYWL5gWV3JABbSKmMmka3HZACPqc` (`READY`) at `https://kasambahai.vercel.app`, superseding its "Not committed or deployed" line.
-- Production check covered route visibility only: `/join` returns 200 under the unchanged CSP and renders **Scan QR code** with 0 console errors, failed requests or CSP violations. The camera was not tapped on production; a production smoke QA was dispatched separately.
+- Production check covered route visibility only: `/join` returns 200 under the unchanged CSP and renders **Scan QR code** with 0 console errors, failed requests or CSP violations. The camera was not tapped on production; a production smoke QA was dispatched separately (superseded: it passed, see the entry above).
 - Still not working or not verified: QR redemption (hosted Edge Functions and migrations not deployed or verified) and real phones.
 
 ## 2026-12-13 — In-browser QR scanner on /join (released as `dc71e14`, see above)
