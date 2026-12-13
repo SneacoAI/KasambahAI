@@ -1,6 +1,24 @@
 # Changelog
 
+## 2026-12-13 — Vercel project linked to GitHub (Hobby, not deployed)
+
+- Operational/documentation update, no code or config change: John chose Vercel on the personal Hobby plan for a personal project, using the free Vercel-provided `*.vercel.app` URL with no custom domain. Vercel project `kasambahai` (`prj_iGqdS4Zy0P6f5Cu4vKRJaijoIqQa`, dashboard URL `https://vercel.com/sneaco-ai/kasambahai` — not the public app URL) is linked to GitHub `SneacoAI/KasambahAI` on branch `main`, with no production deployment (exact `*.vercel.app` hostname unknown until verified after first deployment), no environment variables, domains, or dashboard build settings configured, and no billing or other projects changed. GitHub `origin/main` remains at `567dd7b`; `vercel.json`, `.vercelignore`, and uncommitted local edits are not on GitHub yet. First-deployment prerequisites are recorded in [Operations](docs/OPERATIONS.md#vercel).
+
+## 2026-12-13 — Hosted Supabase Auth SMTP configured with Resend
+
+- Operational change, no code or test change: the existing hosted Supabase project (SneacoAI/KasambahAI, ap-south-1) has Auth custom SMTP enabled through Resend, sending as `KasambahAI <no-reply@ocpickleball.center>` (`smtp.resend.com`, port 465, username `resend`, send-only API key scoped to `ocpickleball.center`; key value not recorded). The saved settings were reloaded and persisted. Not live-delivery-tested: no email was sent, and production OTP delivery still needs one controlled test email. This supersedes the earlier note that no SMTP is set. See [Operations](docs/OPERATIONS.md#hosted-auth-email-resend-smtp).
+
+## 2026-12-13 — Emailed 6-digit code is the primary owner sign-in
+
+- John chose the one-time code as the main owner sign-in. `/sign-in` now says "Email me a sign-in code" and the second screen leads with the 6-digit code field and a "Sign in" button. The sign-in and signup emails (`supabase/templates/magic_link.html`, `confirmation.html`) show the code first and keep a secondary backup link. `/auth/confirm` is unchanged in behaviour (still verifies only after a tap, still used for email-change confirmation); its wording now points back to the code. `requestOwnerMagicLink` was renamed `requestOwnerSignInCode`. Not changed: single-owner model, verified-session gate, helper QR flow, double-confirmed email change. No tests were run. Production delivery still needs a KasambahAI-authorized verified sender domain and Supabase SMTP configuration; none is set.
+
 ## 2026-12-11 — Browser-only web app: email owners, accountless QR helpers (ADR-028)
+
+- Owner Home's "Add your first helper" card and its screen-reader label now say helpers scan the QR code, enter their details and join; the stale number-verification wording is gone. [Receipt](output/release-readiness-qa/home-helper-copy-fix.md)
+
+- Local B1 database tests keep the isolated Docker bridge during automatic reset, exercise pantry locking with a real QR helper session, and verify untrusted-origin refusal through local Kong. QR test invitations are revoked at test exit. The local DB suite passed 111 tests with one optional test skipped. [B1 verification](output/release-readiness-qa/b1-db-test-fixes-verification.md)
+
+- The helper revocation test now sends the old access token directly to Auth and verifies rejection. The full local DB suite passed with the new assertion. [Verification](output/release-readiness-qa/revoked-access-token-test-fix.md)
 
 - Delivery is a browser-only web app; no SMS, phone sign-in, native build or app store. Owners sign in with an email link or 6-digit email code; `/auth/confirm` verifies only after a tap. Helpers join through an HTTPS QR link or manual code, enter a name with optional role and mobile number, and get a restricted server-minted session. Owners can show a one-use Reconnect QR for a helper. Backend: migration `20261211000100_web_auth.sql`, Edge Functions `preview-invitation`, `redeem-invitation`, `manage-helper-access` and hardened `finalize-attachment`, email templates, email-only `supabase/config.toml`. The phone and verify screens and the SMS config were removed.
 - Independent review fixes (`output/release-readiness-qa/web-auth-independent-review.md` #1, #2, #4–#6): a helper session the server refuses (`not_found` after access was turned off or moved to another phone) is now dropped on the browser and shows "Access ended on this phone" once; a QR scanned while the session is broken is kept for the tab instead of being lost when the address bar is cleared; the unreachable "inactive membership" state was removed and `/inactive` now serves the access-ended notice. The first link of a two-step owner email change now shows "One more step" (the installed auth client returns no user and no session for it). New `src/domain/auth.ts` with tests for owner email rules, the internal helper domain, email-change response shapes and helper revocation recovery.

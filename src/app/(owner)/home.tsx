@@ -180,7 +180,7 @@ export default function OwnerHome() {
             {helpers === 0 ? (
               <Tappable
                 accessibilityRole="button"
-                accessibilityLabel="Add your first helper. Show a QR code. They scan it, verify their number and join."
+                accessibilityLabel="Add your first helper. Show a QR code. They scan it, enter their details and join."
                 onPress={() => router.push('/invite')}
                 style={({ pressed, focused }: { pressed: boolean; focused?: boolean }) => [styles.invite, pressed && { opacity: 0.9 }, focused && core.focus]}>
                 <View style={{ flex: 1, gap: 2 }}>
@@ -188,7 +188,7 @@ export default function OwnerHome() {
                     Add your first helper
                   </Text>
                   <Text variant="small" style={{ color: color.helpersInk }}>
-                    Show a QR code. They scan it, verify their number and join.
+                    Show a QR code. They scan it, enter their details and join.
                   </Text>
                 </View>
                 {sideArt ? <Art slot="joined" width={88} /> : null}

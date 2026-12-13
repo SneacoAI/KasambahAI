@@ -1,0 +1,12 @@
+# Never upload local secrets or local build output when deploying with the Vercel CLI.
+# Vercel builds from source with its own environment variables (see docs/OPERATIONS.md, "Vercel").
+.env
+.env.*
+supabase/functions/.env
+supabase/.temp
+supabase/.branches
+node_modules
+dist
+.expo
+tmp
+output

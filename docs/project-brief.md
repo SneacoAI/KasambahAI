@@ -127,9 +127,9 @@ Full register in `docs/research-brief.md`.
 **Navigation:** Owner tabs: Home, Chores (Expenses, Pantry and Kids appear as each module is delivered). Helper tabs: My tasks (Pantry and Kids appear later). Helpers and household settings sit behind the owner's profile button. No tab is shown for a module that does not work yet.
 
 **Flows in this slice:**
-- Owner: welcome → email → email link (tap Continue) or 6-digit code → name household → Home → Helpers → show QR.
+- Owner: welcome → email → 6-digit code from the email (a backup link in the same email needs a tap on Continue) → name household → Home → Helpers → show QR.
 - Helper: phone camera opens the QR link (or welcome → type the code) → name, optional role and mobile number → join → My tasks. No email, password or code to remember.
-- Returning owner: welcome → email → link or code → their own dashboard. A helper stays signed in on their browser; if the session is lost or turned off they see "Access ended on this phone" and ask the owner for a Reconnect QR.
+- Returning owner: welcome → email → 6-digit code → their own dashboard. A helper stays signed in on their browser; if the session is lost or turned off they see "Access ended on this phone" and ask the owner for a Reconnect QR.
 - (Updated 11 December 2026 for ADR-028; the earlier mobile-number-and-SMS-code flows are retired.)
 - Chore: owner creates (title, bilin, helper, schedule, time, photo rule, review rule, reference photos) → helper opens → camera or gallery → preview → send → done or waiting for review → owner approves or asks for a redo.
 
@@ -210,7 +210,7 @@ Full register in `docs/research-brief.md`.
 | Stale edit | "Someone changed this just now. Reload to see the latest." | Reload |
 | Destructive confirmation | Turning off a helper's access, skipping a chore: plain sentence of what happens, reason field where the rule needs one | Confirm or cancel |
 | Undo / recovery | Skipped chore → Restore (owner). Deactivated helper → Restore access (owner). Submissions are never deleted | Owner restores |
-| Email link or code expired / used | "This link cannot be used" with how long links last | Request a new email link, or type the 6-digit code |
+| Email link or code expired / used | "This link cannot be used" with how long links last | Request a new sign-in code and type the 6-digit code |
 | QR expired / used | "This QR code expired. Ask the owner for a new QR." | Scan a fresh code |
 | Helper access ended | "Access ended on this phone": the owner turned access off or the helper reconnected elsewhere | Scan a household QR code (Reconnect QR) or go back to start |
 

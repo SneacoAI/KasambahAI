@@ -10,7 +10,7 @@ Latest recommendation is React Native + Expo with TypeScript for future Android/
 | --- | --- |
 | Mobile client | Owner five-tab UI; helper task/pantry/kids UI; camera/gallery; session and notification settings |
 | Authenticated TypeScript command API | Verify identity, active membership, role and record grants; validate actions and coordinate transactions |
-| Supabase Auth | Owner email link/code identity; server-minted restricted helper sessions from QR redemption; no SMS (ADR-028) |
+| Supabase Auth | Owner identity by emailed 6-digit code (primary) with a secondary tap-to-confirm link; server-minted restricted helper sessions from QR redemption; no SMS (ADR-028) |
 | PostgreSQL with RLS | Workspaces, recurrence, review, expenses, inventory, child records, audit and dashboard queries |
 | Private Storage | Reference/completion photos, receipt images, explicitly shared profile/child/item images |
 | Scheduler and outbox worker | Occurrence generation, approved reminders, event delivery, cleanup and bounded retries |

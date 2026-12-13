@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { normalizeOwnerEmail, requestOwnerMagicLink, verifyOwnerEmailCode } from '@/features/auth/email';
+import { normalizeOwnerEmail, requestOwnerSignInCode, verifyOwnerEmailCode } from '@/features/auth/email';
 import { Gate } from '@/features/gate';
 import { asApiError } from '@/lib/api';
 import { isLocalStack, LOCAL_MAILPIT_URL } from '@/lib/supabase';
@@ -10,10 +10,10 @@ import { Field } from '@/ui/forms';
 const RESEND_WAIT = 30;
 
 function LocalMailNotice() {
-  return isLocalStack ? <Banner tone="info" message={`Local test stack: no real email is sent. Open the test inbox at ${LOCAL_MAILPIT_URL} to find the link and code.`} /> : null;
+  return isLocalStack ? <Banner tone="info" message={`Local test stack: no real email is sent. Open the test inbox at ${LOCAL_MAILPIT_URL} to find the code.`} /> : null;
 }
 
-/** Second step: the link was sent. The 6-digit code from the same email also works, on any device. */
+/** Second step: the code was sent. The email also holds a secondary link that works on the device that asked for it. */
 function CheckEmail({ email, onChangeEmail }: { email: string; onChangeEmail: () => void }) {
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -52,9 +52,9 @@ function CheckEmail({ email, onChangeEmail }: { email: string; onChangeEmail: ()
     setNotice(null);
     setBusy('resending');
     try {
-      await requestOwnerMagicLink(email);
+      await requestOwnerSignInCode(email);
       setWait(RESEND_WAIT);
-      setNotice('A new email was requested. Use the newest link or code; older ones stop working.');
+      setNotice('A new email was requested. Use the newest code; older ones stop working.');
     } catch (e) {
       setFailure(asApiError(e).app.message);
     } finally {
@@ -66,15 +66,12 @@ function CheckEmail({ email, onChangeEmail }: { email: string; onChangeEmail: ()
     <Screen
       title="Check your email"
       back={onChangeEmail}
-      footer={<Button label="Sign in with this code" busyLabel={busy === 'checking' ? 'Checking code…' : null} onPress={() => void check()} />}>
+      footer={<Button label="Sign in" busyLabel={busy === 'checking' ? 'Checking code…' : null} onPress={() => void check()} />}>
       <Text variant="body" tone="muted">
-        A sign-in link was sent to {email}. Open it on this device and tap Continue. It can take a minute to arrive.
-      </Text>
-      <Text variant="body" tone="muted">
-        Reading email on another device? Type the 6-digit code from the same email here instead.
+        We sent a 6-digit code to {email}. Enter it below. It can take a minute to arrive and works on any device.
       </Text>
       <Field
-        label="Code from the email"
+        label="6-digit code"
         value={code}
         onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
         error={codeError}
@@ -96,6 +93,9 @@ function CheckEmail({ email, onChangeEmail }: { email: string; onChangeEmail: ()
         <LinkButton label={busy === 'resending' ? 'Requesting a new email…' : 'Send a new email'} icon="refresh" onPress={() => (busy ? undefined : void resend())} />
       )}
       <LinkButton label="Use a different email" icon="pencil-outline" onPress={onChangeEmail} />
+      <Text variant="small" tone="muted">
+        The email also has a backup link. Open it and tap Continue to finish signing in.
+      </Text>
       <LocalMailNotice />
     </Screen>
   );
@@ -118,7 +118,7 @@ function SignInForm() {
     setEmailError(null);
     setSending(true);
     try {
-      await requestOwnerMagicLink(parsed.email);
+      await requestOwnerSignInCode(parsed.email);
       setSentTo(parsed.email);
     } catch (e) {
       setFailure(asApiError(e).app.message);
@@ -130,9 +130,9 @@ function SignInForm() {
   if (sentTo) return <CheckEmail email={sentTo} onChangeEmail={() => setSentTo(null)} />;
 
   return (
-    <Screen title="Sign in as an owner" back footer={<Button label="Email me a sign-in link" busyLabel={sending ? 'Sending link…' : null} onPress={() => void send()} />}>
+    <Screen title="Sign in as an owner" back footer={<Button label="Email me a sign-in code" busyLabel={sending ? 'Sending code…' : null} onPress={() => void send()} />}>
       <Text variant="body" tone="muted">
-        We email you a one-time link. No password. New here? You can name your household next.
+        We email you a 6-digit code. No password. New here? You can name your household next.
       </Text>
       <Field
         label="Email"

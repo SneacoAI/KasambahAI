@@ -140,7 +140,7 @@ function AccountScreen() {
               {email ?? 'Not available'}
             </Text>
             <Text variant="small" tone="muted">
-              Sign-in links are sent here.
+              Sign-in codes are sent here.
             </Text>
             <ChangeEmail />
           </View>
@@ -215,7 +215,7 @@ function AccountScreen() {
         <SectionLabel>This browser</SectionLabel>
         <Text variant="small" tone="muted">
           {isOwner
-            ? 'Signing out removes this household from this browser. Nothing is deleted; sign in again with an email link.'
+            ? 'Signing out removes this household from this browser. Nothing is deleted; sign in again with an emailed code.'
             : 'Tip: add KasambahAI to your home screen so this browser keeps you signed in. Signing out here means the owner must show you a Reconnect QR code to get back in.'}
         </Text>
         <Button label="Sign out" variant="quiet" icon="logout" busyLabel={leaving ? 'Signing out…' : null} onPress={() => (isOwner ? leave() : setConfirmLeave(true))} />

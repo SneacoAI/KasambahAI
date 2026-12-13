@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
+import { aroundEach, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
 
 import {
   adminClient, anonClient, call, clearInvitationRates, clientForSession, createHousehold, edge, emailSession,
@@ -9,6 +9,7 @@ import {
 
 const createArgs = { p_household_name: 'Email Test Home', p_display_name: 'Email Test Owner' };
 const redirectTo = 'http://localhost:8081/auth/confirm';
+const testWebOrigin = process.env.KASAMBAHAI_TEST_WEB_ORIGIN;
 const mailpit = 'http://127.0.0.1:54324/api/v1';
 const testEmail = () => `${key()}@web-auth.kasambahai.local`;
 const nullPreview = { kind: null, household_name: null, expires_at: null };
@@ -43,6 +44,24 @@ async function mailFor(email: string, exclude: string[] = []) {
   throw new Error('Local Mailpit did not receive an auth message');
 }
 
+it.skipIf(testWebOrigin === undefined)('serves the local KasambahAI confirmation page', async () => {
+  const origin = URL.parse(testWebOrigin ?? '');
+  if (origin?.protocol !== 'http:' || origin.hostname !== '127.0.0.1' || !origin.port || origin.origin !== testWebOrigin) {
+    throw new Error('Set KASAMBAHAI_TEST_WEB_ORIGIN to a loopback origin such as http://127.0.0.1:8082');
+  }
+
+  const page = await fetch(new URL('/auth/confirm', origin), {
+    credentials: 'omit',
+    redirect: 'manual',
+    signal: AbortSignal.timeout(2000),
+  });
+  expect(page.status).toBe(200);
+  expect(page.headers.get('content-type')).toContain('text/html');
+  const html = await page.text();
+  expect(html).toContain('<title>KasambahAI</title>');
+  expect(html).toContain('id="expo-reset"');
+});
+
 describe('owner email through local Auth and Mailpit', () => {
   beforeAll(async () => {
     // Isolate the test messages from a previous authorized local test run.
@@ -57,19 +76,6 @@ describe('owner email through local Auth and Mailpit', () => {
     const initial = await mailFor(email);
     expect(initial.url.origin + initial.url.pathname).toBe(redirectTo);
     expect(initial.heading).toBe('Confirm your KasambahAI email');
-
-    // When an Expo web server is also running, reproduce a scanner's passive HTML GET.
-    // Browser QA separately checks that executing the SPA waits for an explicit click.
-    let prefetched: Response | undefined;
-    try {
-      prefetched = await fetch(initial.url, { redirect: 'manual', signal: AbortSignal.timeout(2000) });
-    } catch {
-      // The DB suite is also runnable by itself.
-    }
-    if (prefetched) {
-      expect(prefetched.status).toBe(200);
-      expect(prefetched.headers.get('content-type')).toContain('text/html');
-    }
     expect((await first.auth.getSession()).data.session).toBeNull();
 
     const callback = anonClient();
@@ -149,6 +155,22 @@ describe('web-auth authorization and QR endpoints', () => {
     other = { client: otherClient, workspaceId: otherWorkspace.workspace_id, membershipId: otherWorkspace.membership_id };
   });
   beforeEach(clearInvitationRates);
+  aroundEach(async (runTest) => {
+    try {
+      await runTest();
+    } finally {
+      // These tests share a dedicated household but never share an open invitation.
+      const { data, error } = await admin.from('invitations').select('id')
+        .eq('workspace_id', home.workspaceId).is('redeemed_at', null).is('revoked_at', null)
+        .gt('expires_at', new Date().toISOString());
+      if (error) throw new Error(`Could not check open QR fixtures: ${error.code}`);
+      const results = await Promise.allSettled(data.map(({ id }) =>
+        call(home.client, 'revoke_invitation', { p_invitation: id }),
+      ));
+      const failures = results.flatMap((result) => result.status === 'rejected' ? [result.reason] : []);
+      if (failures.length) throw new AggregateError(failures, 'Could not revoke open QR fixtures');
+    }
+  });
 
   it('exposes no public database surface to anon and rejects anonymous Auth signup', async () => {
     expect(sql("select count(*) from pg_proc f join pg_namespace n on n.oid = f.pronamespace where n.nspname = 'public' and has_function_privilege('anon', f.oid, 'EXECUTE')")).toBe('0');
@@ -197,16 +219,18 @@ describe('web-auth authorization and QR endpoints', () => {
       status: 'valid', kind: 'join', household_name: createArgs.p_household_name, expires_at: invite.expires_at,
     } });
     expect(Object.keys(preview.body).sort()).toEqual(['expires_at', 'household_name', 'kind', 'status']);
-    expect(preview.headers.get('access-control-allow-origin')).toBe('http://localhost:8081');
     expect(preview.headers.get('cache-control')).toBe('no-store');
     expect(preview.headers.get('pragma')).toBe('no-cache');
-    expect((await previewInvitation(invite.token, 'https://untrusted.invalid')).headers.has('access-control-allow-origin')).toBe(false);
+    // Local Kong supplies its own CORS headers. Check the Edge Function's refusal on POST.
+    const untrustedOrigin = 'https://untrusted.invalid';
+    const originRefusal = { status: 403, body: { code: 'invalid_request' } };
+    const deniedPreview = await previewInvitation(invite.token, untrustedOrigin);
+    expect({ status: deniedPreview.status, body: deniedPreview.body }).toEqual(originRefusal);
+    const deniedRedemption = await edge('redeem-invitation', {
+      token: invite.token, display_name: 'QR Origin Fixture',
+    }, undefined, untrustedOrigin);
+    expect({ status: deniedRedemption.status, body: deniedRedemption.body }).toEqual(originRefusal);
     const endpoint = `${inject('supabaseUrl')}/functions/v1/preview-invitation`;
-    const headers = { apikey: inject('anonKey'), Origin: 'https://untrusted.invalid' };
-    const preflight = await fetch(endpoint, { method: 'OPTIONS', headers });
-    expect(preflight.status).toBe(204);
-    expect(preflight.headers.has('access-control-allow-origin')).toBe(false);
-    expect(preflight.headers.get('access-control-allow-methods')).toBe('POST, OPTIONS');
     expect((await fetch(`${endpoint}?token=${'0'.repeat(64)}`, { headers: { apikey: inject('anonKey') } })).status).toBe(405);
     expect((await fetch(endpoint, { method: 'POST', headers: { apikey: inject('anonKey') }, body: '{' })).status).toBe(400);
 
@@ -373,12 +397,10 @@ describe('web-auth authorization and QR endpoints', () => {
 
     const helper = await joinHousehold(home.client, home.workspaceId, 'spare1');
     const rebind = await call(home.client, 'create_rebind_invitation', { p_membership: helper.membershipId });
-    const joins = [];
-    for (let i = 0; i < 4; i++) joins.push((await newJoin()).invitation_id);
+    for (let i = 0; i < 4; i++) await newJoin();
     await expectRefused(home.client.rpc('create_invitation', { p_workspace: home.workspaceId }), 'too_many_open_invitations', 429);
-    const replaced = await call(home.client, 'create_rebind_invitation', { p_membership: helper.membershipId });
+    await call(home.client, 'create_rebind_invitation', { p_membership: helper.membershipId });
     expect((await previewInvitation(rebind.token)).body).toEqual({ status: 'revoked', ...nullPreview });
-    for (const id of [...joins, replaced.invitation_id]) await call(home.client, 'revoke_invitation', { p_invitation: id });
   });
 
   it('reconnects the bound helper, preserves assignments, and invalidates the old JWT and refresh token', async () => {
@@ -433,7 +455,13 @@ describe('web-auth authorization and QR endpoints', () => {
     }
     await expectRefused(helper.client.rpc('get_my_profile'), 'not_found', 404);
     expect((await helper.client.storage.from('household-media').createSignedUrl(path, 60)).error).toBeTruthy();
-    expect((await finalize(helper.client, photo)).status).toBe(404);
+    const deniedFinalization = await finalize(helper.client, photo);
+    // Auth can reject the invalidated token before the attachment visibility check.
+    expect([
+      { status: 401, body: { code: 'not_signed_in' } },
+      { status: 404, body: { code: 'not_found' } },
+    ]).toContainEqual({ status: deniedFinalization.status, body: deniedFinalization.body });
+    expect((await anonClient().auth.getUser(oldSession.access_token)).error).toBeTruthy();
     expect((await anonClient().auth.refreshSession({ refresh_token: oldSession.refresh_token })).error).toBeTruthy();
 
     expect(await setHelperAccess(home.client, helper.membershipId, true)).toMatchObject({

@@ -73,13 +73,13 @@ export default function ConfirmEmail() {
         title="This link cannot be used"
         footer={
           <>
-            <Button label="Request a new email link" onPress={() => router.replace('/sign-in')} />
+            <Button label="Sign in with a code" onPress={() => router.replace('/sign-in')} />
             <Button label="Back to start" variant="quiet" onPress={() => router.replace('/')} />
           </>
         }>
-        <Banner message={failure ?? (link.error ? 'That sign-in link is wrong or expired. Request a new email link.' : 'This page needs the link from your sign-in email.')} />
+        <Banner message={failure ?? (link.error ? 'That link is wrong or expired. Request a new sign-in code.' : 'This page needs the link from your KasambahAI email.')} />
         <Text variant="body" tone="muted">
-          Sign-in links work once and expire after 15 minutes. You can also type the 6-digit code from the email on the sign-in screen.
+          Links work once and expire after 15 minutes. To sign in, request a new code and type the 6-digit code from the email on the sign-in screen.
         </Text>
       </Screen>
     );

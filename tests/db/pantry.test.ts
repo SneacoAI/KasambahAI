@@ -395,13 +395,18 @@ describe('pantry category creation grants', () => {
     await setGrant();
     const helper = w.c.helper1;
     const actor = await userId(helper);
+    const { data, error } = await helper.auth.getClaims();
+    const sessionId = data?.claims.session_id;
+    if (error || data?.claims.sub !== actor || !sessionId || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(sessionId)) {
+      throw new Error('Pantry fixture requires the active QR helper session');
+    }
     const args = createArgs();
     const project = readFileSync('supabase/config.toml', 'utf8').match(/^project_id\s*=\s*"([\w-]+)"/m)?.[1];
     expect(project, 'local Supabase project_id').toBeDefined();
 
     const psql = spawn('docker', [
       'exec', '-i', `supabase_db_${project}`, 'psql', '-XqAt', '-U', 'postgres', '-d', 'postgres',
-      '-v', 'ON_ERROR_STOP=1', '-v', `actor=${actor}`,
+      '-v', 'ON_ERROR_STOP=1', '-v', `actor=${actor}`, '-v', `session_id=${sessionId}`,
       ...Object.entries(args).flatMap(([name, value]) => ['-v', `${name}=${value}`]),
     ]);
     const finished = once(psql, 'close');
@@ -414,7 +419,7 @@ describe('pantry category creation grants', () => {
     psql.stdin.end(String.raw`
       begin;
       set local statement_timeout = '10s';
-      select set_config('request.jwt.claims', json_build_object('sub', :'actor', 'role', 'authenticated')::text, true) as claims \gset
+      select set_config('request.jwt.claims', json_build_object('sub', :'actor', 'role', 'authenticated', 'session_id', :'session_id')::text, true) as claims \gset
       set local role authenticated;
       select public.save_pantry_item(
         :'p_workspace', null, null, :'p_name', :'p_category', :'p_unit',

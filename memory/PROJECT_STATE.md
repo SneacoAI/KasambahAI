@@ -1,5 +1,148 @@
 # Current project state
 
+## 2026-12-13 — Vercel project linked to GitHub (Hobby, not deployed)
+
+- Verified external state (browser check): John chose Vercel's personal **Hobby** plan for a personal project, using the free Vercel-provided `*.vercel.app` URL with no custom domain. Vercel project `kasambahai` (project ID `prj_iGqdS4Zy0P6f5Cu4vKRJaijoIqQa`, Vercel dashboard project URL `https://vercel.com/sneaco-ai/kasambahai` — dashboard link only, not the public app URL) is linked to GitHub `SneacoAI/KasambahAI` on branch `main`. No billing settings or other projects were changed.
+- Not configured / not deployed: there is no production deployment, so the public `*.vercel.app` app URL is not yet known. No environment variables, domains, or dashboard build settings are configured on Vercel.
+- GitHub remote vs. dirty local worktree: GitHub `origin/main` is at commit `567dd7bb5c5f8b32218f649fffd435fb47108a89` (`567dd7b`). `vercel.json`, `.vercelignore`, and all uncommitted local app, auth, UI, template, test, and documentation edits exist only in the local worktree and are **not** on GitHub `main` yet.
+- Prerequisites before and immediately after first deployment: commit and push intended local changes (including `vercel.json` and `.vercelignore`) to GitHub `main`; set Production `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and Node 22.x on Vercel; after the first deployment, verify the exact assigned `*.vercel.app` hostname and configure it in `EXPO_PUBLIC_APP_URL` (then redeploy), Supabase Auth `site_url` and `<origin>/auth/confirm` redirect URLs, and Edge Function `APP_WEB_ORIGINS` (keep `INVITATION_TRUST_CF_CONNECTING_IP` unset); sync hosted Auth email templates, run one controlled Resend SMTP OTP test, and verify live headers, SPA fallback, and CSP. [Operations](../docs/OPERATIONS.md#vercel)
+
+## 2026-12-13 — Hosted Auth SMTP configured (Resend), delivery untested
+
+- The existing hosted Supabase project SneacoAI/KasambahAI (ap-south-1) has Auth custom SMTP enabled with Resend: sender `KasambahAI <no-reply@ocpickleball.center>`, `smtp.resend.com`, port 465, username `resend`, password a send-only Resend API key ("KasambahAI Supabase SMTP") scoped to John's `ocpickleball.center` domain. The key value is not stored in the repository. Saved settings were reloaded and persisted.
+- Not verified: no email has been sent, so production OTP delivery (arrival, sender display, spam filtering) is untested and needs one controlled test email. Hosted Auth email templates were not compared with `supabase/templates/`. No code, test, local Supabase or Mailpit change. [Operations](../docs/OPERATIONS.md#hosted-auth-email-resend-smtp)
+
+## 2026-12-11 — Owner Home helper-invite copy
+
+The stale "verify their number" wording found in B2 browser QA is corrected on the "Add your first helper" card and its accessibility label: helpers scan the QR code, enter their details and join. Copy only, checked in source and by `npm run check`; the card was not re-rendered. [Receipt](../output/release-readiness-qa/home-helper-copy-fix.md)
+
+## 2026-12-11 — Local B1 database integration
+
+The isolated local DB suite passes 111 tests with the optional confirmation-page case skipped. Automatic reset keeps the stack on the QR test bridge. The pantry lock test uses the helper's real session, and QR tests verify origin refusal and clean up open test invitations. Authenticated browser flows and hosted ingress verification are still pending. [B1 verification](../output/release-readiness-qa/b1-db-test-fixes-verification.md)
+
+The review follow-up confirms that local Auth rejects the helper's old access token after access is revoked. The fast checks passed 181 domain tests and the isolated DB suite passed 111 tests with one optional case skipped. [Verification](../output/release-readiness-qa/revoked-access-token-test-fix.md)
+
+## 2026-12-11 — Web-only auth and QR helper enrollment (ADR-028)
+
+- Built: owner sign-in by emailed 6-digit code (primary) with a secondary tap-to-confirm link; QR join and Reconnect QR through Edge Functions; server-side helper revocation; optional helper contact number; SMS, phone and native-only code removed. Fixed the revoked helper recovery and email-change issues and addressed frontend parts of review findings #4–#6. [Frontend fixes](../output/release-readiness-qa/web-auth-frontend-fixes.md)
+- QR rate limiting uses explicitly trusted `CF-Connecting-IP` and returns HTTP 503 when trust or a usable address is missing. IPv4-mapped addresses share the corresponding IPv4 bucket. DB tests and seeding now have a loopback-only test setup. Hosted ingress provenance and live execution remain pending. [Hardening report](../output/release-readiness-qa/web-auth-final-hardening.md)
+- Behaviour now: a helper session the server refuses is dropped on the browser and `/inactive` shows "Access ended on this phone" once; there is no "inactive membership" session state any more (the server never lists a turned-off membership to its member). A turned-off co-owner reads as having no household and cannot create a new one; no dedicated screen.
+- `npm run check` passed with 159 domain tests. The earlier web export had the `no-referrer` meta and no service credentials in `dist/`. Earlier unauthenticated browser QA (Hydrogen) passed on `/welcome`, `/sign-in`, `/auth/confirm`, `/join`, and guarded routes.
+- Not verified: fresh-database `npm run test:db` with the web-auth migration, authenticated browser flows on a live local stack with Mailpit (owner sign-in, setup, email change, QR join, Reconnect QR, live revocation), the app under the documented CSP, real phones, hosted SMTP delivery (configured 13 December, untested), redirect, host or proxy behaviour. Uncommitted on `main` at `c613ce4`.
+
+## 2026-11-30 — Owner Home module tile art
+
+Home module tiles show whole, larger drawings in their own space; web captures only, no device QA.
+
+## 2026-11-30 — Owner Home header and hero refinement
+
+Owner Home uses a larger header and a light aqua hero (ADR-027 amendment); web captures only, no device QA.
+
+## 2026-11-30 — Katuwang Daylight whole-app redesign (ADR-027)
+
+- John reopened the frozen Calm-pass visuals: the app felt empty and dull, wasted space, had an unattractive Welcome, too few assets and weak hierarchy. Claude Opus built Katuwang Daylight across Welcome, owner Home, helper Tasks, Chores, Expenses/My claims, Pantry/My pantry, Kids (all tabs) and helper Kids, Helpers, Invite, Inbox, Account and shared forms, empty, loading, error and success states. Direction: `output/design-preview/visual-research-v2/research-brief.md`; build note: `output/design-preview/katuwang-daylight-build/build-note.md`.
+- Art: John chose Neon's Tahanan Cutout pack (`src/ui/household-illustrations.neon-compare.tsx`, `assets/household-ui-neon-compare/`, atlas in `output/design-preview/asset-pack-neon-compare/`), used through `src/ui/art.tsx`. Sol's pack (`src/ui/household-illustrations.generated.tsx`) is the kept baseline. Welcome uses Neon's people-free A01 (Sunlit Doorway & Entryway Nook). Independent review #1–#12 fixes applied the same day (see `CHANGELOG.md`). Portrait avatars are unused on purpose. Medicine, photo proof, receipt review and confirmation sheets stay art-free.
+- No API, schema, migration, auth, permission, route, domain rule or data-meaning change. The Katuwang Seal is untouched. `src/ui/illustrations.tsx` (the v1 objects) is no longer imported but was left in place.
+- Checks: tokens in sync, typecheck, lint and Expo web export passed. Not verified: any rendered signed-in screen, browser or device QA, screen readers, 200% text, reduced motion on a device, Reanimated behaviour on native builds. Uncommitted on `main` at `c613ce4`.
+
+## 2026-11-30 — Katuwang Seal integration and Unslop polish
+
+- Brand kit wired in (ADR-026): `app.json` icon, Android adaptive foreground, splash image and web favicon now point at `assets/branding/app-icons/`; web adds a description and a white `theme-color`. The Welcome screen shows the horizontal lockup instead of the text label; the start loader shows the seal. New `src/ui/brand.tsx` (`BrandLockup`, `BrandSeal`) draws the kit's exact paths with `react-native-svg`.
+- Unslop (light/polish mode) on the rendered build: cropped the lockup to its drawn bounds so the seal aligns with the text column, let it shrink to fit narrow columns, and changed "Tapos na. Salamat!" to "Tapos na. Salamat." No token, palette, font, route, API, schema or permission change.
+- Files: `app.json`, `src/ui/brand.tsx` (new), `src/app/welcome.tsx`, `src/app/index.tsx`, `src/features/gate.tsx`, `src/app/occurrence/[id].tsx`, plus these continuity docs.
+- Checks: `npm run typecheck` and `npm run lint` exit 0; `npx expo export --platform web` succeeded (favicon is the kit's seal tile). Headless Chrome renders of `/welcome` at 360, 1280 and 180 CSS px and a temporary synthetic `/dev-preview` route (deleted afterwards) showed no console errors and no horizontal overflow. Evidence: `output/design-preview/logo-integration-2026-11-30/`.
+- Not verified: the start-loader seal as rendered (typecheck only; the synthetic capture hid it behind the tab bar), native icon/splash on a device or a native build, signed-in screens on the local stack, screen readers, OS font scaling. Uncommitted on `main` at `c613ce4`.
+
+
+## 2026-11-29 — Calm pass follow-up fixes
+
+After the design critique and an independent review (approved with changes), the calm pass got bounded UI fixes, all recorded in `docs/project-brief.md` ("Follow-up fixes") and the ADR-025 addendum:
+
+- The tab bar never cuts a label. When large text or zoom makes the tabs wider than the bar, it scrolls sideways, keeps the selected tab in view, and shows a quiet arrow column at each end that has more tabs. With all tabs in view nothing changes.
+- Home tiles share one layout, and their basis grows with text size so a pair stacks before words break.
+- `LinkRow` stacks its icon and arrow above the words below 260pt at the person's text size.
+- Pantry rows wrap by available space. Date tiles bleed to the edges, share one width and reveal the chosen or focused date.
+- There are no heading roles inside controls.
+- Reduced motion is read before animating and also covers the screen, sheet and photo fades.
+- Three filled icons became outlines, and times and amounts use aligned digits.
+- The `tint` edge token is now 70% (3.3:1).
+
+Still uncommitted on `main` at `c613ce4`. Checks: token sync, `tsc --noEmit` and `expo lint` passed. A synthetic web preview (removed) covered 180, 320 and 360 CSS px, with large text simulated on the web only. Not verified: native devices and OS font scaling, TalkBack and VoiceOver, signed-in screens, and reduced motion on a device. Receipts are in `output/design-preview/ui-pass-2026-11-29/`.
+
+## 2026-11-29 — Calm pass on the UI
+
+Applied John's critique of the pushed Agos look (ADR-025; reasons in `docs/project-brief.md`, "Calm pass"): fixed labelled bottom bar instead of the floating dark pill, short pale hero panel with the house illustration and a 56px ring, Hanken Grotesk only, one outlined icon family plus decorative household illustrations, soft-rectangle buttons with a translucent `tint` variant for header actions, pantry status at the row's top right, equal date tiles for one-time dates, one 8/16px rhythm for day-grouped lists, shorter motion and no finish burst. Tokens changed in `docs/design-tokens.css` (regenerated). No API, schema, auth, permission, route or business-rule change; the Chores filter row is unchanged. Uncommitted on `main` at `c613ce4` alongside earlier work.
+
+Checks this session: token sync, `tsc --noEmit` and `expo lint` passed. A temporary web harness with synthetic data (since removed) rendered Home, helper Tasks, Pantry, Chores Upcoming and the date tiles at 360×800 and 1280×900, with no console errors or horizontal overflow; screenshots in `output/design-preview/ui-pass-2026-11-29/`. Test suites were not run (not requested). Not verified: signed-in screens on the local stack, devices, screen readers, 200% text, reduced motion on a device.
+
+## 2026-11-28 — Helper pantry creation
+
+The forward migration adds owner-managed create permission per shared pantry category. Helpers with the exact grant can create an item with initial stock. The command records the helper's membership and checks current permission and active-item visibility on replay. Existing category grants start with creation disabled. The application API includes `setPantryCategoryGrant` and `PantryGrant.can_create`.
+
+Backend and frontend are complete on the uncommitted worktree at `c613ce4`. `npm run check` passed, including 80 domain tests. The original disposable pantry database suite passed 18/18, and a transaction verified that a pre-migration grant defaults to false and a pre-migration owner create still replays. The follow-up suite passed 19/19 on a fresh disposable project, including the regression that verifies revocation waits for an authorized create to commit and then denies new creates and replays.
+
+Desktop Expo web QA passed with verified browser tooling. The owner archived the sole synthetic item and removed its newly created category grant in the UI, preserving audit history. Physical-device QA is pending. Independent review returned Ship with no must-fix findings. Migration `20261128000100` is applied to shared local development Supabase.
+
+## 2026-11-28 — Owner Home “Needs attention” section
+
+- Owner Home now lists everything waiting on the owner in one “Needs attention” section, showing only nonzero rows: reported chore problems (opens Chores › Today, which also keeps earlier open work), chores to review (Chores › Needs review), expenses to review with their pending total (Expenses › Pending) and chores still open from earlier days (Chores › Today). The earlier-days count leaves out blocked and needs-review chores so nothing is counted twice. When every source has loaded and is empty, it says nothing needs the owner.
+- The Home hero now speaks only about today's chores; its review and problem buttons moved into the new section. Approved-but-unpaid expenses stay on the Expenses tile and screen, not in the section.
+- Expenses accepts a `filter` route parameter (`all`, `pending`, `approved`, `paid`) in the same pattern as Chores: the linked filter applies on arrival and a tapped chip wins until Home sends a different one. Helper “My claims” keeps its default.
+- Changed only `src/app/(owner)/home.tsx` and `src/features/expenses/ExpensesScreen.tsx`. No API, schema, permission or styling-system changes. Checked with `tsc --noEmit` and ESLint on both files (both clean); no tests added or run and no live app QA. Uncommitted.
+- Review follow-up (same day): the problem, review and earlier-days counts now come from the owner's loaded chore list, the same rows Chores shows, instead of the all-time server summary. Problems on future chores open Upcoming (Today when any are today or earlier, with the upcoming number in the row text). For the owner only, chores older than the 30-day window that are still open (to do, blocked, waiting for review, sent back) are now also loaded, newest first, capped at 200 (`OLDER_OPEN_LIMIT`), so they stay in Home and Chores; the main window keeps its existing 500-row cap, and helper lists are unchanged. Chores and Expenses now keep the filter in the route (`router.setParams`), so a Home link always applies even after the owner picked another chip; “See all for today” sends `today` explicitly. Edited `home.tsx`, `chores.tsx`, `ExpensesScreen.tsx`, `src/features/chores/data.ts` and `src/lib/api.ts` (new client read on the same table and RLS; no backend change). `tsc --noEmit` and ESLint on those five files passed; no tests run, no live QA.
+
+## Latest status — 2026-11-28 UI/UX revamp
+
+This section supersedes older “design frozen”, “do not restyle” and “no redesign” statements for this revamp only. It also supersedes the 17 November statement that Docker was available: on 2026-11-28 local Docker/Supabase stayed stopped by direction. Earlier browser evidence predates this revamp and does not verify the revised screens.
+
+John approved Look A (token-identical Agos), 100% as the reference text size, and one horizontally scrolling Chores filter row. The revamp spans shared UI and Owner/Helper Home, Chores, chore forms and detail, Expenses, Pantry and Kids. It makes no API, route, schema, auth, permission, token or business-rule change. Other uncommitted API, domain and migration edits in the worktree come from earlier work, not this revamp. Nothing was committed or deployed (`main` at `c613ce4`, dirty).
+
+The optional-photo subtitle now reads “A photo is optional. Tap here to add one.” per John's approval.
+
+Evidence:
+
+- Builder (Claude Opus): `npm run check` passed after implementation and again after review fixes (token sync, typecheck, lint, 80/80 domain tests); Expo web export succeeded; `/welcome` loaded with zero console and network errors.
+- QA (Gemini 3.8 Flash Medium): horizontally scrolling filter row and keyboard focus verified at mobile width on the standalone preview. This is preview-only evidence.
+- Final independent review: Ship, with six fixes confirmed and zero regressions.
+- Anti-Slop audit: no blockers and three optional items. Only #2 (the subtitle) was approved and applied; #1 (Owner Home heading hierarchy) and #3 (web hover styling) remain unapplied.
+- The subtitle change came after the checks, review and audit above. It passed lint on `src/features/chores/HelperPanel.tsx` and project typecheck; `npm run check`, web export and rendered QA were not rerun for it.
+
+Not verified: signed-in production Expo/Supabase screens, real devices, 200% OS font scaling, screen readers (TalkBack/VoiceOver) and daylight legibility. Database tests were not run on 2026-11-28. Phase 1/M1–M12 remains unapproved.
+
+References: `docs/visual-research-brief.md` (research) and `output/design-preview/` (preview, builder receipts, critiques, QA screenshot board, independent reviews, Anti-Slop audit).
+
+## Latest verification — 17 November 2026
+
+This section supersedes the stopped-Docker and pending child/chore statements below. Docker and the local web app were available for this pass. No reset, deployment, redesign or scope change.
+
+Browser evidence now includes child note create/edit/share/revoke/remove, activity create/edit/helper-complete/owner-reopen/remove, child archive, chore custom-date validation/create/review/redo/resubmit/approve/skip/restore/reassign, revoked helper access, same-day definition editing, problem report/resolve, standard completion and archive. Account save/reload, inbox deep-link/read-all and QR create/manual-code/cancel also passed. See `docs/CRUD_VERIFICATION.md` for limits.
+
+Fixed the chore API call to send the explicit household effective date promised by the UI; previously a same-day one-time edit failed because the server defaults to tomorrow. Kids forms now keep input on errors, display errors inside the sheet and guard overlapping commands. History says submission rather than photo for photo-free attempts; archive copy accurately describes which occurrences remain.
+
+Checks: `npm run check` passed (tokens, typecheck, lint, 80 domain tests); command-validation database suite passed 2 tests with `KASAMBAHAI_SKIP_RESET=1`, including same-day edit preserving occurrence identity. New copy-only changes followed that check. No full fresh-database suite or phone/hosted/SMS verification in this pass. Remaining failure injection, individual Kids tab variants, QR redemption via UI and physical media capture are not signed off. Phase 1/M1–M12 remains unapproved.
+
+## Latest CRUD evidence — 16 November
+
+Expense create/correct/resubmit/approve/pay/void, helper submit/decline feedback, receipt upload, and child create/edit were exercised through the browser. Details are in `docs/CRUD_VERIFICATION.md`. Docker stopped again on the next continuation; web server restarted, developer asked to reopen Docker. Child notes/plans and chore exception clicks remain pending. Kids read-error states corrected; no deployment or reset.
+
+## 16 November 2026 — CRUD continuation
+
+See `docs/CRUD_VERIFICATION.md` (repository root relative) for the pantry clicks actually verified, four frontend files corrected, and remaining owner/helper flows. Docker Desktop is currently stopped; the developer was asked to start it. Do not equate typecheck/lint/domain tests with end-to-end verification. No reset, deployment or redesign.
+
+## Current status — 15 November 2026 logic fixes
+
+This section supersedes older planning/status statements below. Expo/React Native/TypeScript is implemented. All seven basic modules exist locally, with the approved Agos design frozen and the PHP 5,000 scope unchanged. Their existence does not establish M1–M12 release completion.
+
+- Fixed malformed money/quantity parsing: incorrect comma grouping and embedded spaces/symbols are rejected instead of silently changing values. Client quantity maximum now matches the server (999999).
+- Fixed all six chore mutation version checks to reject null expected versions; review requires the current submission and a non-null decision.
+- Stock adjustment, shopping purchase, settlement, chore submission and issue retries now check persisted request details and actor identity. Stock retries also enforce current update permission.
+- Added three forward migrations; applied locally without database reset. Existing demo data was retained; regression tests added synthetic records in test households.
+- Verified this session: `npm run check` (tokens, typecheck, lint, 80 domain tests); 42 database tests across pantry, expenses, Kids, Home and command-validation. The command-validation test was rerun after chore retry changes. Final local security advisors returned no warnings/errors; migration history confirms all three migrations applied. Typecheck also passed after the final test additions.
+- Not rerun: full foundation/media suite, web export, browser/device walkthrough, fresh database rebuild. No real SMS, hosted backend or real-phone evidence. No deployment or remote changes.
+- Known scope gaps remain: pantry photos, child portraits and helper pantry creation permission. In-app reminders exist; push, orphan-upload cleanup, durable offline, payroll and AI remain absent. See `HANDOFF-CHATGPT.md` for earlier walkthrough gaps.
+
+## Historical record (superseded where inconsistent)
+
 Updated 10 October 2026, Asia/Manila. Revision 2.
 
 ## Delivered planning work

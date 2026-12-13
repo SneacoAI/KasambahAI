@@ -13,7 +13,7 @@ export type AppError = {
 
 const COPY: Record<string, { message: string; kind: AppError['kind']; retryable?: boolean }> = {
   not_signed_in: { message: 'Your session ended. Sign in again to continue.', kind: 'permission' },
-  email_not_verified: { message: 'Confirm your email link first to sign in.', kind: 'permission' },
+  email_not_verified: { message: 'Confirm your email first to sign in.', kind: 'permission' },
   owner_account_required: { message: 'Only a household owner account can do this. Sign in with an owner email.', kind: 'permission' },
   owner_only: { message: 'Only the household owner can do this.', kind: 'permission' },
   not_assigned: { message: 'This chore is assigned to someone else.', kind: 'permission' },
@@ -136,7 +136,7 @@ export function toAppError(error: unknown): AppError {
 
   // Supabase Auth errors (email link / code and rate limits).
   if (/otp.*expired|token has expired|invalid.*(otp|token)|email link is invalid/i.test(raw) || bodyCode === 'otp_expired') {
-    return { code: 'otp_invalid', message: 'That sign-in link or code is wrong or expired. Request a new email link.', retryable: false, kind: 'validation' };
+    return { code: 'otp_invalid', message: 'That sign-in code or link is wrong or expired. Request a new code.', retryable: false, kind: 'validation' };
   }
   if (/rate limit|too many requests|security purposes/i.test(raw) || bodyCode === 'over_email_send_rate_limit' || bodyCode === 'over_request_rate_limit') {
     return { code: 'email_rate_limited', message: 'Too many email requests. Wait a minute, then try again.', retryable: true, kind: 'rate_limit' };

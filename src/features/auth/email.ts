@@ -13,13 +13,16 @@ export type ConfirmType = (typeof CONFIRM_TYPES)[number];
 // The browser's own origin: it must match a redirect URL allowed in the auth settings.
 const confirmUrl = () => `${window.location.origin}/auth/confirm`;
 
-/** Sends the owner a sign-in link (and a 6-digit code). New emails become new owner accounts. */
-export async function requestOwnerMagicLink(email: string): Promise<void> {
+/**
+ * Emails the owner a 6-digit sign-in code (the primary way in). The same email carries a
+ * secondary link, so the redirect stays set. New emails become new owner accounts.
+ */
+export async function requestOwnerSignInCode(email: string): Promise<void> {
   const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: confirmUrl() } });
   if (error) throw asApiError(error);
 }
 
-/** The 6-digit code from the email, for reading mail on another device. */
+/** Signs in with the 6-digit code from the email, on whichever device the person is using. */
 export async function verifyOwnerEmailCode(email: string, code: string): Promise<void> {
   const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' });
   if (error) throw asApiError(error);

@@ -40,7 +40,7 @@ export default function Welcome() {
         footer={
           <>
             <Button label="Scan a household QR code" icon="qrcode-scan" onPress={() => router.push('/join')} accessibilityHint="For helpers joining a household" />
-            <Button label="Sign in or start a household" variant="secondary" onPress={() => router.push('/sign-in')} accessibilityHint="For owners, with an email link" />
+            <Button label="Sign in or start a household" variant="secondary" onPress={() => router.push('/sign-in')} accessibilityHint="For owners, with a code sent by email" />
           </>
         }>
         <View style={{ paddingTop: space[3], gap: space[4] }}>
