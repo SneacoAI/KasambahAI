@@ -1,6 +1,6 @@
 # Development and operations
 
-Revision 2, updated 13 December 2026. The Expo web app and a local Supabase stack exist (see `AGENTS.md`). A hosted Supabase project exists (Auth custom SMTP configured, delivery untested) and Vercel project `kasambahai` is linked to GitHub `SneacoAI/KasambahAI` (`main`), but nothing is deployed. Delivery is a browser-only static web app (ADR-028). The "Platform and repository" layout below is the original October plan; the real layout is in `AGENTS.md`.
+Revision 2, updated 13 December 2026. The Expo web app is deployed on Vercel at `https://kasambahai.vercel.app` (the first address `https://project-k11e4.vercel.app` stays attached; deployment `dpl_HdqqV8wnDdZ6xAARU7ukREX4Q8mL`, `READY`, commit `864bda9`; unauthenticated routes and security headers verified), while a local Supabase stack remains for development (see `AGENTS.md`). Hosted Supabase backend setup is incomplete: Auth `site_url`/`/auth/confirm` redirect and Resend SMTP are configured (no live email sent), but no DB migrations or Edge Functions were deployed, so QR join, helper access management, photo finalization, and end-to-end owner sign-in are not yet working or verified in production. Delivery is a browser-only static web app (ADR-028). The "Platform and repository" layout below is the original October plan; the real layout is in `AGENTS.md`.
 
 ## Platform and repository
 
@@ -130,7 +130,7 @@ Use bundled Python/ReportLab via tools/build_client_offer.py. Source client word
 
 ## Web hosting requirements (hosting-neutral)
 
-On 13 December 2026, John chose Vercel on the personal Hobby plan for a personal project and connected Vercel project `kasambahai` (`prj_iGqdS4Zy0P6f5Cu4vKRJaijoIqQa`) to GitHub `SneacoAI/KasambahAI` on branch `main`. The local worktree has a Vercel configuration (`vercel.json`, `.vercelignore`), described in "Vercel" below, that is not yet committed or pushed to GitHub. These requirements still apply to any static host. Nothing is deployed yet, and none of this has been verified on a live site.
+On 13 December 2026, the static web app was deployed to Vercel (personal Hobby plan for a personal project, free `*.vercel.app` URL, no custom domain) at `https://kasambahai.vercel.app` (the first address `https://project-k11e4.vercel.app` stays attached) from commit `864bda9` on GitHub `SneacoAI/KasambahAI` `main` (deployment `dpl_HdqqV8wnDdZ6xAARU7ukREX4Q8mL`, `READY`), using committed `vercel.json` and `.vercelignore`. Unauthenticated routes, HTTPS redirect, 404 asset exclusions, security headers, and CSP loaded cleanly in headless Chromium (`output/vercel-deploy/REPORT.md`); authenticated flows, Edge Functions, live email delivery, and device/phone QA remain unverified. These requirements still apply to any static host.
 
 **Build.** `npx expo export --platform web` writes `dist/` (`web.output: "single"`): `index.html`, `favicon.ico`, hashed scripts under `/_expo/static/js/web/` and fonts and images under `/assets/`. Build with production values for `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `EXPO_PUBLIC_APP_URL`; the export bundles whatever is in the environment, so an export made with the local `.env` is never a release artifact.
 
@@ -150,11 +150,12 @@ X-Frame-Options: DENY
 Strict-Transport-Security: max-age=31536000; includeSubDomains
 ```
 
-- `style-src 'unsafe-inline'` is needed because React Native Web and the font loader inject `<style>` elements at run time, and `index.html` has an inline reset style. Scripts stay `'self'` only: the production export loads route chunks with `<script src>` (Expo's `fetchThenEval.web.ts`); the two `eval` uses in the bundle are a Node-only UUID fallback and the development chunk loader. This was checked by reading the export on 11 December 2026, not by running the app under the header.
+- `style-src 'unsafe-inline'` is needed because React Native Web and the font loader inject `<style>` elements at run time, and `index.html` has an inline reset style. Scripts stay `'self'` only: the production export loads route chunks with `<script src>` (Expo's `fetchThenEval.web.ts`); the two `eval` uses in the bundle are a Node-only UUID fallback and the development chunk loader. On 13 December 2026, unauthenticated routes (`/`, `/sign-in`, `/join`, `/auth/confirm`) loaded under this CSP on `https://project-k11e4.vercel.app` with 0 CSP violations; authenticated flows and photo upload/view remain untested under the header.
 - `img-src` covers signed Storage photo links (Supabase host), photo previews (`blob:`) and resized images (`data:`). `connect-src` covers the REST, Auth, Storage and Edge Function calls; `wss:` is only needed if Realtime is used.
 - Send HSTS only after HTTPS works on the final domain. Do not apply this CSP to the development server (`npm run web`), which loads code with `eval`.
+- The `/join` QR scanner (ADR-028 addendum) needs no CSP change: `jsqr` is bundled same-origin, with no WASM, `eval` or workers. The camera stream is in memory, not a URL. No `Permissions-Policy` header is set, so the app's own origin may use the camera; if one is added, it must allow `camera=(self)` or the scanner stops working.
 
-**Supabase settings for production.** Set Auth `site_url` and the allowed redirect URL `<EXPO_PUBLIC_APP_URL>/auth/confirm`, use a 900–1800 second access token lifetime with refresh token rotation, and set email `max_frequency` to 60s. Enable email confirmation and double confirmation of email changes, keep anonymous sign-ins off, use a production SMTP sender with SPF and DKIM on a verified sender domain (custom SMTP through Resend on `ocpickleball.center` is configured on the hosted project as of 13 December 2026 but not yet live-delivery-tested; see "Hosted Auth email (Resend SMTP)" above; local testing reads Mailpit), and set Edge Function `APP_WEB_ORIGINS` to the exact app origin.
+**Supabase settings for production.** Set Auth `site_url` and the allowed redirect URL `<EXPO_PUBLIC_APP_URL>/auth/confirm` (site URL `https://kasambahai.vercel.app`; `/auth/confirm` allowed on `https://kasambahai.vercel.app` and `https://project-k11e4.vercel.app`; set 13 December 2026), use a 900–1800 second access token lifetime with refresh token rotation, and set email `max_frequency` to 60s. Enable email confirmation and double confirmation of email changes, keep anonymous sign-ins off, use a production SMTP sender with SPF and DKIM on a verified sender domain (custom SMTP through Resend on `ocpickleball.center` is configured on the hosted project as of 13 December 2026, but no live email has been sent and hosted Auth templates/settings such as OTP expiry are not yet synced; see "Hosted Auth email (Resend SMTP)" above; local testing reads Mailpit), and set Edge Function `APP_WEB_ORIGINS` to `https://kasambahai.vercel.app,https://project-k11e4.vercel.app` when deploying the four Edge Functions.
 
 **QR ingress release gate.** The limiter reads only `CF-Connecting-IP` when `INVITATION_TRUST_CF_CONNECTING_IP=true`. An unset flag or unusable client IP makes preview and redemption return HTTP 503 before rate-limit, invitation or Auth RPCs. Keep the hosted flag unset. Supabase's published `CF-Connecting-IP` guidance covers the Data API. Before any authorized hosted opt-in, establish that the gateway overwrites caller-supplied copies on every exposed Functions route, verify that bypass routes are closed, and confirm distinct external clients retain distinct buckets. Include the direct Functions URL and any custom domain or proxy. [Supabase Data API guidance](https://supabase.com/docs/guides/api/query-plans#production-use-with-pre-request-protection) · [Cloudflare visitor IP headers](https://developers.cloudflare.com/fundamentals/reference/http-headers/#trust-visitor-ip-headers)
 
@@ -163,28 +164,35 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 1. `npm run check` passes and `npx expo export --platform web` completes.
 2. `dist/index.html` contains `<meta name="referrer" content="no-referrer" />`.
 3. No service credentials in `dist/`: searching for `service_role`, `SERVICE_ROLE`, `SUPABASE_SECRET_KEY` and `sb_secret_` finds only the client library's key-prefix check, and the only key present is the publishable one for the intended project.
-4. On the deployed site: response headers match the list above; `/join` and `/auth/confirm` return HTTP 200 HTML when opened directly; the browser console shows no CSP violations while signing in an owner, opening a QR link, joining as a helper, uploading a photo and viewing it.
+4. Camera teardown for the `/join` QR scanner: after the export, `npm run qa:scanner` serves `dist/` locally with the CSP from `vercel.json` and drives an installed Chrome or Edge (`CHROME_PATH` to choose) with a fake camera. It checks: no camera before the tap; video only, rear first; the camera stays on after a wrong QR; the camera turns off on Stop camera, page hide, an unexpected track end, Back, and a request that answers after Stop; a valid scan reaches `/join-confirm` with no redeem request; the token is not logged or sent before then; and there are no CSP errors. It exits 1 on any failure. It does not replace a check on a real phone.
+5. On the deployed site: response headers match the list above; `/join` and `/auth/confirm` return HTTP 200 HTML when opened directly; the browser console shows no CSP violations while signing in an owner, opening a QR link, joining as a helper, uploading a photo and viewing it.
 
 ### Vercel
 
-Status as of 13 December 2026 (verified in browser):
+Status as of 13 December 2026 (deployment evidence: `output/vercel-deploy/REPORT.md`):
 
-- **Plan:** Vercel personal **Hobby** plan, chosen by John for a personal project. No billing settings or other Vercel projects were changed.
-- **Project:** `kasambahai` (project ID `prj_iGqdS4Zy0P6f5Cu4vKRJaijoIqQa`), Vercel dashboard project URL `https://vercel.com/sneaco-ai/kasambahai` (dashboard link only — not the public app URL).
-- **Git linkage:** connected to GitHub `SneacoAI/KasambahAI` on branch `main`.
-- **Production URL choice:** John chose the free Vercel-provided `*.vercel.app` URL, with no custom domain. Because the app is not deployed yet, the public app URL is not yet known; verify the exact assigned `*.vercel.app` hostname after the first deployment before setting `EXPO_PUBLIC_APP_URL`, Supabase Auth redirect settings, and Edge Function `APP_WEB_ORIGINS`.
-- **Deployment and dashboard settings:** no production deployment exists; no environment variables, domains, or dashboard build settings are configured.
-- **GitHub remote vs. local worktree:** GitHub `SneacoAI/KasambahAI` (`origin/main`) is at commit `567dd7bb5c5f8b32218f649fffd435fb47108a89` (`567dd7b`, "Initial KasambahAI web application implementation"). Both `vercel.json` and `.vercelignore` are untracked files in the local worktree, and subsequent app, auth, UI, email-template, test, and documentation edits are uncommitted local changes—none of them are on GitHub `main` yet. A Git-connected Vercel build only sees commits pushed to GitHub.
+- **Plan & domain:** Vercel personal **Hobby** plan for a personal project, using the free Vercel-provided `*.vercel.app` URL with no custom domain and no paid features. No billing, protection, domain, or other-project settings were changed.
+- **Project & dashboard:** `kasambahai` (project ID `prj_iGqdS4Zy0P6f5Cu4vKRJaijoIqQa`), Vercel dashboard URL `https://vercel.com/sneaco-ai/kasambahai` (dashboard link only — not the public app URL).
+- **Public app URL:** `https://kasambahai.vercel.app` (free `*.vercel.app` domain attached to project `kasambahai` on 13 December 2026). The first assigned address `https://project-k11e4.vercel.app` stays attached and serves the same deployment.
+- **Production deployment:** `dpl_HdqqV8wnDdZ6xAARU7ukREX4Q8mL` (`READY`, rebuild of `dpl_HtQZTUJThkzXr2NGC87v5qUeBf47` with the new `EXPO_PUBLIC_APP_URL`), deployed from GitHub `SneacoAI/KasambahAI` `main` commit `864bda9232121215c7cc930df7e6bcde61043427` (`864bda9`). Pushing any new commit to `main` (including docs-only commits) triggers another Vercel production build.
+- **Vercel configuration applied:**
+  - Production environment variable keys set (Production only; Preview left unset; values never recorded in repository): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_APP_URL`.
+  - Project Node.js version set to `22.x` (changed from `26.x`, matching local Node 22).
+- **Hosted Supabase Auth updated (`thgzhsxsicjttmkdguzw`):** `site_url` set to `https://kasambahai.vercel.app` and `additional_redirect_urls` set to `["https://kasambahai.vercel.app/auth/confirm","https://project-k11e4.vercel.app/auth/confirm"]` (re-diff confirmed 0 differences on both fields; 15 other remote Auth properties left unchanged).
+- **Verified live on `https://kasambahai.vercel.app` and `https://project-k11e4.vercel.app` (unauthenticated web only):**
+  - `GET /`, `/welcome`, `/sign-in`, `/join`, and `/auth/confirm` return HTTP 200 HTML; `http://` redirects 308 to HTTPS; missing `/_expo/static/js/web/missing.js` and `/assets/missing.ttf` return 404.
+  - All five security headers (CSP, HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`) and `Cache-Control: no-cache` on HTML match `vercel.json`.
+  - Served bundles include the hosted Supabase URL, publishable key, and app URL, with no `service_role` secret and no local `127.0.0.1:54321`.
+  - Headless Chromium rendered `/`, `/sign-in`, `/join`, and `/auth/confirm` with 0 console errors, 0 failed requests, 0 CSP violations, and no "no server address" error. No form was submitted and no email was sent.
 
-**Prerequisites before the first deployment**
+**Incomplete production functions and remaining verification gaps**
 
-1. **Commit and push intended local changes to GitHub `SneacoAI/KasambahAI` (`main`).** Review and verify the dirty local worktree, then commit and push `vercel.json`, `.vercelignore`, and the intended local app/auth/UI/template updates. Until pushed, Vercel's Git link only sees `567dd7b`, which lacks `vercel.json` and the uncommitted fixes.
-2. **Configure initial Vercel project settings and Production Supabase client env vars.** Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for Production (leave Preview unset until a separate staging Supabase project exists); confirm Node.js 22.x and build/output settings (provided by `vercel.json` once pushed, or confirmed in Vercel Project Settings); turn off Vercel Toolbar on previews so the CSP stays intact. Leave `EXPO_PUBLIC_APP_URL` unset until the exact `*.vercel.app` hostname is confirmed on the first deployment.
-3. **Verify the assigned `*.vercel.app` hostname after the first deployment, then set `EXPO_PUBLIC_APP_URL` and redeploy.** Because John chose the free Vercel-provided `*.vercel.app` URL (no custom domain) and nothing is deployed yet, do not assume the public app URL ahead of time (`https://vercel.com/sneaco-ai/kasambahai` is only the Vercel dashboard project URL). After the first deployment succeeds, verify the exact assigned `https://<assigned>.vercel.app` origin (no trailing slash), set `EXPO_PUBLIC_APP_URL` to that origin in Vercel Production environment variables, and trigger a redeploy so Expo bundles it.
-4. **Complete hosted Supabase production setup with the verified `*.vercel.app` origin.** Apply migrations and deploy the four Edge Functions with `APP_WEB_ORIGINS` set to that exact verified `*.vercel.app` origin (keep `INVITATION_TRUST_CF_CONNECTING_IP` unset pending hosted ingress verification); set Auth `site_url` to that origin and add `<origin>/auth/confirm` to allowed redirect URLs (plus token lifetime, `max_frequency`, and email-change confirmation settings); sync hosted Auth email templates with `supabase/templates/`; run one controlled test email to confirm Resend SMTP OTP delivery.
-5. **Run release and first-deployment verification.** Pass the local release check above and then confirm the live response headers, HTTPS redirect, 404 on missing assets, 200 HTML on `/join` and `/auth/confirm`, and zero CSP violations in the browser console.
+1. **Four Edge Functions are not deployed (`functions list` is empty).** `finalize-attachment`, `manage-helper-access`, `preview-invitation`, and `redeem-invitation` are not deployed on the hosted Supabase project, and `APP_WEB_ORIGINS=https://kasambahai.vercel.app,https://project-k11e4.vercel.app` is not configured. Until deployed, **QR join (preview/redeem), helper access management, and photo/receipt attachment finalization are blocked in production**. Keep `INVITATION_TRUST_CF_CONNECTING_IP` disabled/unset on hosted Edge Functions until ingress header provenance is verified.
+2. **Hosted database migration completeness is unverified.** No DB migrations were deployed in this release. Core tables exist and respond as protected, but whether every migration through `20261211000100_web_auth.sql` is applied on the hosted database has not been verified.
+3. **Hosted Auth templates/settings and live sign-in email are unverified.** Hosted OTP expiry (`3600` s vs. local `900` s) and email-change subject differ, and hosted magic-link/confirmation templates were not compared with `supabase/templates/` (if `{{ .Token }}` is absent, owners receive only a link and no 6-digit code). Resend SMTP is configured, but **no live email has been sent**, so **owner sign-in end-to-end is unverified**.
+4. **Authenticated live-site and device/phone QA are not run.** Only unauthenticated web headless-browser checks ran; signed-in owner/helper flows, photo upload/view under production CSP, real-device/phone QA, and M1–M12 acceptance remain unverified.
 
-**What the local Vercel config files specify** (in the local worktree, reviewed as files only; not yet committed or pushed to GitHub `main`)
+**What the committed Vercel config files specify** (`vercel.json` and `.vercelignore`, committed in `864bda9`)
 
 - `vercel.json`:
   - Uses the "Other" framework preset (`framework: null`), with `npm ci` as the install command.
@@ -195,36 +203,26 @@ Status as of 13 December 2026 (verified in browser):
 - `.vercelignore`: keeps `.env` files, local build output and other local folders out of CLI uploads. A Git-connected build only sees committed files, and `.env` is already git-ignored.
 - The CSP in `vercel.json` names the hosted Supabase project `thgzhsxsicjttmkdguzw.supabase.co` directly, because header values in `vercel.json` cannot read environment variables. It leaves out `wss:` because the app does not use Supabase Realtime. If Realtime is added, add `wss://thgzhsxsicjttmkdguzw.supabase.co` to `connect-src`. If a build points at a different Supabase project, add that project's host to `img-src` and `connect-src` first, or every API call is blocked.
 
-**Environment variables to set in the Vercel project.** Expo bundles these into the export when it builds, so they are public. Set only these three; never add a service-role or secret key.
+**Environment variables in the Vercel project** (names only; Expo bundles `EXPO_PUBLIC_*` at build time—never add a service-role or secret key)
 
-| Name | Production value | Preview value |
+| Name | Production status | Preview status |
 |---|---|---|
-| `EXPO_PUBLIC_SUPABASE_URL` | `https://thgzhsxsicjttmkdguzw.supabase.co` | Leave unset until a separate staging Supabase project exists. Previews must not target production by default. |
-| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The hosted project's publishable key (from the Supabase dashboard; public, but still set it in Vercel, not in the repository) | As above |
-| `EXPO_PUBLIC_APP_URL` | The verified production `https://<assigned>.vercel.app` origin (no trailing slash), set after the first deployment confirms the exact hostname, then redeployed | Leave unset; QR links then use the preview's own address |
+| `EXPO_PUBLIC_SUPABASE_URL` | Set in Vercel Production (hosted project URL) | Left unset until a separate staging Supabase project exists. Previews must not target production by default. |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Set in Vercel Production (hosted publishable key; never stored in repository) | As above |
+| `EXPO_PUBLIC_APP_URL` | Set in Vercel Production (`https://kasambahai.vercel.app`) | Leave unset; QR links then use the preview's own address |
 
 Without the first two values, a preview deployment builds but shows "This build has no server address". That is the intended safe default. Letting previews use the production project is John's decision.
 
-**Values still required, all depending on the assigned `*.vercel.app` URL (not yet known before first deployment)**
-
-1. The production origin: John chose the free Vercel-provided `*.vercel.app` URL, with no custom domain. Because the app is not deployed yet, do not assume the hostname ahead of time (`https://vercel.com/sneaco-ai/kasambahai` is the Vercel dashboard project URL, not the public app URL). Verify the exact assigned `*.vercel.app` hostname after the first deployment, then set `EXPO_PUBLIC_APP_URL` to that exact HTTPS origin (no trailing slash) and redeploy.
-2. Hosted Supabase Auth (not changed by this work):
-   - `site_url` set to that verified `*.vercel.app` origin.
-   - `<origin>/auth/confirm` added to the allowed redirect URLs.
-   - The token lifetime, `max_frequency` and confirmation settings from "Supabase settings for production" above.
-   - Sign-in emails redirect to the browser's current origin (`src/features/auth/email.ts`). Owners should use the primary production `*.vercel.app` origin configured in Supabase; if any other Vercel alias is used for sign-in, Supabase rejects the link unless that alias's `/auth/confirm` is also in the allowed list.
-3. The Edge Function setting `APP_WEB_ORIGINS`, set to that exact verified `*.vercel.app` origin, and the four functions deployed. Keep `INVITATION_TRUST_CF_CONNECTING_IP` unset.
-4. HSTS goes out on the Vercel `*.vercel.app` domain once the project is deployed; Vercel serves `*.vercel.app` over HTTPS by default.
-
-**Open decisions for John**
+**Open decisions and operational notes for John**
 
 - **Plan.** John chose Vercel's personal **Hobby** plan for a personal project on 13 December 2026. The 11 December 2026 host comparison (`output/release-readiness-qa/production-host-email-options.md`) noted that Vercel's Hobby plan does not permit commercial use, so re-check plan eligibility (e.g., Pro) before any commercial client use.
-- **Node.js version.** Local development uses Node 22. Set the project's Node.js version to 22.x in Vercel's project settings, or confirm the export works on Vercel's default version.
+- **Public hostname (`kasambahai.vercel.app`).** Sign-in emails redirect to the browser's current origin (`src/features/auth/email.ts`). Supabase Auth allows `/auth/confirm` on `https://kasambahai.vercel.app` and `https://project-k11e4.vercel.app` only; any other Vercel alias is rejected unless its `/auth/confirm` is also allow-listed. QR links use `EXPO_PUBLIC_APP_URL` (`https://kasambahai.vercel.app`). `https://project-k11e4.vercel.app` can be removed later from the project domains, Supabase redirects and `APP_WEB_ORIGINS` once nothing uses it. A custom domain would need the same three updates plus a redeploy.
 - **Vercel Toolbar.** If the toolbar is enabled on preview deployments, its script comes from another origin and the CSP blocks it. Turn the toolbar off instead of loosening the CSP.
 
-**Additional checks on the first deployment**, on top of the release check above:
+**Ongoing checks for future deployments** (verified for `dpl_HdqqV8wnDdZ6xAARU7ukREX4Q8mL` on unauthenticated routes; repeat after backend/auth changes):
 
-- Plain HTTP redirects to HTTPS.
-- `/_expo/static/js/web/missing.js` returns 404.
+- Plain HTTP redirects to HTTPS (`308`).
+- `/_expo/static/js/web/missing.js` and `/assets/missing.ttf` return 404.
 - `/join?t=x` and `/auth/confirm?token_hash=x&type=email` return HTTP 200 HTML.
 - Each response carries the five security headers, and `index.html` carries `Cache-Control: no-cache`.
+- Once Edge Functions, migrations, and live SMTP are ready: verify authenticated owner sign-in, QR join, helper access management, and photo upload/view with zero CSP violations.

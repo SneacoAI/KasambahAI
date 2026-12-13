@@ -1,6 +1,27 @@
 # Changelog
 
-## 2026-12-13 — Vercel project linked to GitHub (Hobby, not deployed)
+## 2026-12-13 — In-browser QR scanner on /join (not deployed)
+
+- John asked for the missing scanner after seeing `/join` offered only manual code entry. `/join` now has an explicit-tap **Scan QR code** inline camera (`src/features/join/QrScanner.tsx`, `src/domain/qr-scanner.ts`):
+  - Asks for video only, rear camera preferred.
+  - Reads the owner's existing invite QR with the browser's `BarcodeDetector`, or the pinned `jsqr` 1.4.0.
+  - Hands the token to the existing `/join-confirm` step; scanning never redeems.
+  - Turns the camera off on success, Stop camera, any error, page hide and leaving the screen.
+  - Returns keyboard focus to the scan button after Stop or an error.
+  - Keeps manual code entry. CSP unchanged. ADR-028 addendum.
+- Shared `Button` accepts an optional `ref`; existing callers are unchanged.
+- Checks: `npm run check` passed with 209 domain tests (28 new in `tests/domain/qr-scanner.test.ts`), and the web export passed. The new `npm run qa:scanner` (`scripts/qa/qr-scanner-camera.mjs`) passed 14/14 against the export, under the production CSP, with a fake camera. It is reproducible on any machine with Chrome or Edge, and failed as expected when the stopped-unexpectedly message was reverted.
+- Not verified: real iPhone Safari and Android Chrome, the browser `BarcodeDetector` path, in-app WebViews, screen-reader announcements and 200% text. Not committed or deployed.
+
+## 2026-12-13 — Vercel production web deployment (Hobby; hosted backend incomplete)
+
+- Public address changed to `https://kasambahai.vercel.app`: attached the free `kasambahai.vercel.app` domain to project `kasambahai` (no purchase), set Production `EXPO_PUBLIC_APP_URL` to it, set hosted Supabase Auth `site_url` to it with `/auth/confirm` allowed on `https://kasambahai.vercel.app` and `https://project-k11e4.vercel.app`, and redeployed commit `864bda9` as `dpl_HdqqV8wnDdZ6xAARU7ukREX4Q8mL` (`READY`). `https://project-k11e4.vercel.app` stays attached to the same deployment. Both return 200 and render in headless Chromium with 0 console/CSP errors; no email was sent and no records were created.
+
+- Deployed the static web app from commit `864bda9` (`864bda9232121215c7cc930df7e6bcde61043427`) on GitHub `SneacoAI/KasambahAI` `main` to Vercel project `kasambahai` (personal Hobby plan, free `*.vercel.app`, no custom domain): public app URL `https://kasambahai.vercel.app` (the first address `https://project-k11e4.vercel.app` stays attached), production deployment `dpl_HdqqV8wnDdZ6xAARU7ukREX4Q8mL` (`READY`), Node `22.x`, Production env keys `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `EXPO_PUBLIC_APP_URL` set (Preview unset), and hosted Supabase Auth `site_url` updated to `https://kasambahai.vercel.app`, with `/auth/confirm` allowed on `https://kasambahai.vercel.app` and `https://project-k11e4.vercel.app`.
+- Unauthenticated HTTP and headless-Chromium checks passed on `/`, `/welcome`, `/sign-in`, `/join`, and `/auth/confirm` (HTTPS 308 redirect, 404 on missing assets, all five security headers and `Cache-Control: no-cache`, 0 console/CSP errors, no `service_role` secret or `127.0.0.1:54321` in bundles). Evidence: `output/vercel-deploy/REPORT.md`.
+- Incomplete production backend (not deployed/verified): no DB migrations or Edge Functions were deployed (QR join, helper access management, and photo finalization are blocked until all four Edge Functions are deployed; keep `INVITATION_TRUST_CF_CONNECTING_IP` disabled/unset); hosted migration completeness, Auth templates/settings, live sign-in email via Resend SMTP, authenticated browser flows, and device/phone QA remain unverified. Supersedes the earlier same-day "not deployed" linkage entry below. See [Operations](docs/OPERATIONS.md#vercel).
+
+## 2026-12-13 — Vercel project linked to GitHub (superseded by deployment above)
 
 - Operational/documentation update, no code or config change: John chose Vercel on the personal Hobby plan for a personal project, using the free Vercel-provided `*.vercel.app` URL with no custom domain. Vercel project `kasambahai` (`prj_iGqdS4Zy0P6f5Cu4vKRJaijoIqQa`, dashboard URL `https://vercel.com/sneaco-ai/kasambahai` — not the public app URL) is linked to GitHub `SneacoAI/KasambahAI` on branch `main`, with no production deployment (exact `*.vercel.app` hostname unknown until verified after first deployment), no environment variables, domains, or dashboard build settings configured, and no billing or other projects changed. GitHub `origin/main` remains at `567dd7b`; `vercel.json`, `.vercelignore`, and uncommitted local edits are not on GitHub yet. First-deployment prerequisites are recorded in [Operations](docs/OPERATIONS.md#vercel).
 

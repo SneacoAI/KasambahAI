@@ -1,11 +1,14 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
 
 import { INVITE_REASON } from '@/domain/errors';
 import { parseJoinPayload } from '@/domain/invite';
 import { Gate } from '@/features/gate';
+import { QrScanner } from '@/features/join/QrScanner';
 import { useSession } from '@/lib/session';
-import { Banner, Button, Screen, Text } from '@/ui/core';
+import { theme } from '@/theme';
+import { Banner, Button, Screen, SectionLabel, Text } from '@/ui/core';
 import { Field } from '@/ui/forms';
 
 type Arrival = { token: string | null; malformed: boolean };
@@ -82,28 +85,33 @@ function JoinScreen({ arrival }: { arrival: Arrival }) {
   return (
     <Screen title="Join a household" back>
       <Text variant="body" tone="muted">
-        Ask the owner to open Helpers, then Add a helper. Point your phone camera at the QR code on their screen and open the link it shows.
+        Ask the owner to open Helpers, then Add a helper. Tap Scan QR code and point your camera at the QR code on their screen.
       </Text>
       <Text variant="body" tone="muted">
-        Kung may QR code na ang may-ari, i-scan ito gamit ang camera ng phone mo.
+        I-tap ang Scan QR code at itapat ang camera sa QR code sa phone ng may-ari.
       </Text>
 
-      {problem ? <Banner message={problem} /> : null}
+      <QrScanner onToken={proceed} />
 
-      <Field
-        label="Household code"
-        hint="Camera not working? Type or paste the code shown under the owner's QR code."
-        value={code}
-        onChangeText={(t) => {
-          setCode(t);
-          setProblem(null);
-        }}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="off"
-        returnKeyType="go"
-        onSubmitEditing={accept}
-      />
+      {/* The fallback reads as one group: its label sits closer to the field than to the scan button above. */}
+      <View style={{ gap: theme.space[3] }}>
+        <SectionLabel>Or type the code</SectionLabel>
+        {problem ? <Banner message={problem} /> : null}
+        <Field
+          label="Household code"
+          hint="Camera not working? Type or paste the code shown under the owner's QR code."
+          value={code}
+          onChangeText={(t) => {
+            setCode(t);
+            setProblem(null);
+          }}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="off"
+          returnKeyType="go"
+          onSubmitEditing={accept}
+        />
+      </View>
       <Button label="Continue with this code" variant="secondary" disabled={code.trim() === ''} onPress={accept} />
     </Screen>
   );

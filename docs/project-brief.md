@@ -128,7 +128,7 @@ Full register in `docs/research-brief.md`.
 
 **Flows in this slice:**
 - Owner: welcome → email → 6-digit code from the email (a backup link in the same email needs a tap on Continue) → name household → Home → Helpers → show QR.
-- Helper: phone camera opens the QR link (or welcome → type the code) → name, optional role and mobile number → join → My tasks. No email, password or code to remember.
+- Helper: `/join` → tap **Scan QR code** and point the camera at the owner's QR (or the phone's own camera opens the QR link, or type the code) → name, optional role and mobile number → join → My tasks. No email, password or code to remember. (In-app scanner added 13 December 2026, ADR-028 addendum.)
 - Returning owner: welcome → email → 6-digit code → their own dashboard. A helper stays signed in on their browser; if the session is lost or turned off they see "Access ended on this phone" and ask the owner for a Reconnect QR.
 - (Updated 11 December 2026 for ADR-028; the earlier mobile-number-and-SMS-code flows are retired.)
 - Chore: owner creates (title, bilin, helper, schedule, time, photo rule, review rule, reference photos) → helper opens → camera or gallery → preview → send → done or waiting for review → owner approves or asks for a redo.
@@ -212,6 +212,7 @@ Full register in `docs/research-brief.md`.
 | Undo / recovery | Skipped chore → Restore (owner). Deactivated helper → Restore access (owner). Submissions are never deleted | Owner restores |
 | Email link or code expired / used | "This link cannot be used" with how long links last | Request a new sign-in code and type the 6-digit code |
 | QR expired / used | "This QR code expired. Ask the owner for a new QR." | Scan a fresh code |
+| Camera scan on `/join` | Camera starts only after **Scan QR code**: "Starting the camera…", then "Point the camera at the QR code on the owner's phone." over a still frame. Wrong QR: "This is not a KasambahAI household code…" with the camera still on. Blocked, no camera, busy, stopped unexpectedly or unsupported browser: a plain banner | **Stop camera**; **Try the camera again** where it can help; type the code below |
 | Helper access ended | "Access ended on this phone": the owner turned access off or the helper reconnected elsewhere | Scan a household QR code (Reconnect QR) or go back to start |
 
 **Responsive changes:** Single column at every phone width. At 320pt the leaf and the figure stack vertically and chips scroll sideways. With large system text, rows grow taller and badges drop under the title rather than truncating. On the web build wider than 520px the app is centred in a phone-width column.

@@ -1,11 +1,31 @@
 # Current project state
 
-## 2026-12-13 — Vercel project linked to GitHub (Hobby, not deployed)
+## 2026-12-13 — In-browser QR scanner on /join (uncommitted, not deployed)
 
-- Verified external state (browser check): John chose Vercel's personal **Hobby** plan for a personal project, using the free Vercel-provided `*.vercel.app` URL with no custom domain. Vercel project `kasambahai` (project ID `prj_iGqdS4Zy0P6f5Cu4vKRJaijoIqQa`, Vercel dashboard project URL `https://vercel.com/sneaco-ai/kasambahai` — dashboard link only, not the public app URL) is linked to GitHub `SneacoAI/KasambahAI` on branch `main`. No billing settings or other projects were changed.
-- Not configured / not deployed: there is no production deployment, so the public `*.vercel.app` app URL is not yet known. No environment variables, domains, or dashboard build settings are configured on Vercel.
-- GitHub remote vs. dirty local worktree: GitHub `origin/main` is at commit `567dd7bb5c5f8b32218f649fffd435fb47108a89` (`567dd7b`). `vercel.json`, `.vercelignore`, and all uncommitted local app, auth, UI, template, test, and documentation edits exist only in the local worktree and are **not** on GitHub `main` yet.
-- Prerequisites before and immediately after first deployment: commit and push intended local changes (including `vercel.json` and `.vercelignore`) to GitHub `main`; set Production `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and Node 22.x on Vercel; after the first deployment, verify the exact assigned `*.vercel.app` hostname and configure it in `EXPO_PUBLIC_APP_URL` (then redeploy), Supabase Auth `site_url` and `<origin>/auth/confirm` redirect URLs, and Edge Function `APP_WEB_ORIGINS` (keep `INVITATION_TRUST_CF_CONNECTING_IP` unset); sync hosted Auth email templates, run one controlled Resend SMTP OTP test, and verify live headers, SPA fallback, and CSP. [Operations](../docs/OPERATIONS.md#vercel)
+- Built on `main` at `864bda9` (uncommitted): explicit-tap **Scan QR code** camera on `/join`.
+  - Video only, rear camera preferred.
+  - `BarcodeDetector`, or the pinned `jsqr` 1.4.0.
+  - The token goes through the existing `/join-confirm` step and is never auto-redeemed.
+  - The camera turns off on success, Stop camera, errors, page hide and leaving the screen.
+  - Manual code is kept and the CSP is unchanged. ADR-028 addendum.
+- Verified:
+  - `npm run check` (209 domain tests, 28 new) and the web export.
+  - `npm run qa:scanner` 14/14, using the local export, the production CSP, a fake camera and an installed Chrome.
+  - Independent review found no blockers; its two should-fix items, the reproducible teardown check and the stale docs, are addressed.
+  - Interactive local browser QA passed (Gemini 4 Hydrogen, `task_48d0184a8118`): headless Chromium on the local web export with the production CSP and headers, hosted Supabase requests blocked, simulated camera. At 390x844, 320x640 and 1280x800 with reduced motion: no camera before tap; correct constraints; wrong-QR message with camera kept on; no horizontal overflow; Stop camera and keyboard focus return; permission-denied and no-camera fallbacks; teardown on page hide, tab hide, Back and late camera grant; valid QR and manual code reach `/join-confirm` with the token stored and no redeem call; 0 console errors, failed requests or CSP violations. This covers the `/join` scanner only, not the rest of the app.
+  - Second independent review (Claude Opus 5.5 High, `task_cce93ab4ffa2`): Ship, no must-fix findings.
+- Not verified: real iPhone Safari and Android Chrome, the browser `BarcodeDetector` path (QA used `jsQR`), in-app WebViews (Messenger, Viber), screen readers, 200% text zoom, and real camera hardware.
+- Pending: production rollout. The live site `https://kasambahai.vercel.app` still serves the old pre-scanner build (`864bda9`). Hosted Edge Functions are still not deployed, so after rollout scanning reaches `/join-confirm` but cannot preview or join there yet.
+
+## 2026-12-13 — Vercel production web deployment live (hosted backend & sign-in incomplete)
+
+- **Deployed (Vercel Production, personal Hobby plan, free `*.vercel.app`, no custom domain):** public app URL `https://kasambahai.vercel.app` (the first address `https://project-k11e4.vercel.app` stays attached; Vercel dashboard URL `https://vercel.com/sneaco-ai/kasambahai`). Production deployment `dpl_HdqqV8wnDdZ6xAARU7ukREX4Q8mL` (`READY`, rebuild of `dpl_HtQZTUJThkzXr2NGC87v5qUeBf47` with the new `EXPO_PUBLIC_APP_URL`) built from GitHub `SneacoAI/KasambahAI` `main` commit `864bda9232121215c7cc930df7e6bcde61043427` (`864bda9`). Vercel Production env keys set (Production only; Preview unset; names only): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_APP_URL`; project Node.js set to `22.x`. Hosted Supabase Auth (`thgzhsxsicjttmkdguzw`) `site_url` set to `https://kasambahai.vercel.app`, with `/auth/confirm` allowed on `https://kasambahai.vercel.app` and `https://project-k11e4.vercel.app`. Pushing to `main` triggers another production build. Evidence: `output/vercel-deploy/REPORT.md`.
+- **Verified (unauthenticated web only):** `npm run check` (181/181 domain tests) and local web export passed; live `GET /`, `/welcome`, `/sign-in`, `/join`, `/auth/confirm` return 200 HTML; `http://` redirects 308 to HTTPS; missing `/_expo/static/js/web/missing.js` and `/assets/missing.ttf` return 404; security headers (CSP, HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`) and `Cache-Control: no-cache` match `vercel.json`; served bundles contain hosted URL/publishable key/app URL and no `service_role` secret or `127.0.0.1:54321`; headless Chromium rendered `/`, `/sign-in`, `/join`, `/auth/confirm` with 0 console errors, 0 failed requests, and 0 CSP violations (no form submitted, no email sent).
+- **Incomplete production functions & unverified gaps:**
+  - **Edge Functions not deployed (`functions list` empty):** QR join (`preview-invitation`, `redeem-invitation`), helper access management (`manage-helper-access`), and photo/receipt finalization (`finalize-attachment`) are blocked in production until all four Edge Functions are deployed with `APP_WEB_ORIGINS=https://kasambahai.vercel.app,https://project-k11e4.vercel.app`. Keep `INVITATION_TRUST_CF_CONNECTING_IP` disabled/unset on hosted Edge Functions pending ingress header-provenance verification.
+  - **Hosted DB migrations:** no migrations were deployed in this release; core tables exist, but completeness through `20261211000100_web_auth.sql` is unverified.
+  - **Hosted Auth templates/settings & live sign-in email:** hosted OTP expiry (`3600` s vs. local `900` s), email-change subject, and magic-link/confirmation template `{{ .Token }}` content were not synced/compared, and no live email was sent via Resend SMTP — owner sign-in end-to-end is unverified.
+  - **No authenticated live-site or device/phone QA:** signed-in flows, real phones, and M1–M12 acceptance remain unverified. [Operations](../docs/OPERATIONS.md#vercel)
 
 ## 2026-12-13 — Hosted Auth SMTP configured (Resend), delivery untested
 

@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
-import { type ComponentProps, type PropsWithChildren, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ComponentProps, type PropsWithChildren, type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -16,6 +16,7 @@ import {
   type TextProps as RNTextProps,
   type TextStyle,
   View,
+  type ViewInstance,
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -136,9 +137,11 @@ export type ButtonProps = {
   compact?: boolean;
   accessibilityHint?: string;
   testID?: string;
+  /** Lets a screen move keyboard focus back to this button, e.g. after the panel it opened closes. */
+  ref?: Ref<ViewInstance>;
 };
 
-export function Button({ label, onPress, variant = 'primary', icon, disabled, busyLabel, compact, accessibilityHint, testID }: ButtonProps) {
+export function Button({ label, onPress, variant = 'primary', icon, disabled, busyLabel, compact, accessibilityHint, testID, ref }: ButtonProps) {
   const busy = Boolean(busyLabel);
   const blocked = disabled || busy;
   const fg =
@@ -153,6 +156,7 @@ export function Button({ label, onPress, variant = 'primary', icon, disabled, bu
             : color.ink;
   return (
     <Pressable
+      ref={ref}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={busy ? busyLabel! : label}

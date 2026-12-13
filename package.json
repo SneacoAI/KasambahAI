@@ -17,7 +17,8 @@
     "db:stop": "supabase stop",
     "demo:seed": "node scripts/seed-demo.mjs",
     "db:reset": "supabase db reset",
-    "check": "npm run tokens -- --check && npm run typecheck && npm run lint && npm test"
+    "check": "npm run tokens -- --check && npm run typecheck && npm run lint && npm test",
+    "qa:scanner": "node scripts/qa/qr-scanner-camera.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/bricolage-grotesque": "0.4.1",
@@ -35,6 +36,7 @@
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.31",
+    "jsqr": "1.4.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
