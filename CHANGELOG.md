@@ -1,6 +1,12 @@
 # Changelog
 
-## 2026-12-13 — In-browser QR scanner on /join (not deployed)
+## 2026-12-13 — QR scanner released to Vercel production
+
+- Documentation-only status correction. The scanner entry below was committed and pushed to `main` as `dc71e14` (`dc71e145192b738dd3ee4044c6289ec9cc1bf27d`) and deployed as Vercel production `dpl_DYWL5gWV3JABbSKmMmka3HZACPqc` (`READY`) at `https://kasambahai.vercel.app`, superseding its "Not committed or deployed" line.
+- Production check covered route visibility only: `/join` returns 200 under the unchanged CSP and renders **Scan QR code** with 0 console errors, failed requests or CSP violations. The camera was not tapped on production; a production smoke QA was dispatched separately.
+- Still not working or not verified: QR redemption (hosted Edge Functions and migrations not deployed or verified) and real phones.
+
+## 2026-12-13 — In-browser QR scanner on /join (released as `dc71e14`, see above)
 
 - John asked for the missing scanner after seeing `/join` offered only manual code entry. `/join` now has an explicit-tap **Scan QR code** inline camera (`src/features/join/QrScanner.tsx`, `src/domain/qr-scanner.ts`):
   - Asks for video only, rear camera preferred.
