@@ -1,8 +1,8 @@
 # KasambahAI — handoff for ChatGPT
 
-## 2026-12-14 — QR production ingress
+## 2026-12-14 — QR production ingress deployed and verified
 
-Hosted Supabase already has all 12 migrations. Both invitation functions are deployed and currently return HTTP 503. A local change adds a Vercel same-origin invitation proxy and gates both Supabase functions with `INVITATION_PROXY_SECRET`. Provision and deploy the proxy and updated functions before verifying live QR join. Helper access management and attachment finalization remain separate. [Rollout](docs/OPERATIONS.md#production-qr-ingress-rollout)
+Hosted Supabase (`thgzhsxsicjttmkdguzw`) has all 12 migrations applied and `preview-invitation` / `redeem-invitation` v3 deployed with `INVITATION_PROXY_SECRET` provisioned and `INVITATION_TRUST_CF_CONNECTING_IP` unset. The Vercel same-origin invitation proxy (`api/invitations/[action].ts`, commit `c8e7fb3`) is live on `https://kasambahai.vercel.app` as production deployment `dpl_9EgLTBdsKcTSiLeY71Tc694mczEF` (`READY`). Production integration QA passed direct-endpoint HTTP 403 refusal, 11-request single-IP forged-header rate limiting (`200 not_found` x10, `429 too_many_attempts` on #11, single `preview_failed_ip` bucket), valid join preview, join redemption + `helper_qr` session binding, Reconnect QR (`rebind`) + old-session revocation, unknown/expired/used/replayed rejection, single-winner concurrent redemption, bound helper permissions/household isolation (including unbound-session blocking), and full disposable-fixture cleanup. Still open: second-IP rate-limit check (only one egress IP available), deploying `manage-helper-access` and `finalize-attachment`, hosted Auth template alignment and live Resend SMTP sign-in email delivery, interactive browser UI and real-phone camera QA, and M1–M12 acceptance. [Release report](output/vercel-deploy/production-qr-proxy-release-REPORT.md) · [Integration QA](output/release-readiness-qa/production-qr-proxy-integration-qa.md) · [Rollout](docs/OPERATIONS.md#production-qr-ingress-rollout)
 
 ## 2026-12-13 — Vercel production web deployment live (hosted backend incomplete)
 

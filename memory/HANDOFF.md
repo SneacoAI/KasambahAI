@@ -1,8 +1,10 @@
 # Development handoff
 
-## 2026-12-14 — QR proxy rollout remains pending
+## 2026-12-14 — QR proxy deployed and production integration QA passed
 
-The same-origin invitation proxy and its Edge Function credential checks are implemented locally. The next authorized rollout needs `INVITATION_PROXY_SECRET` in Vercel Production and hosted Supabase. Keep `INVITATION_TRUST_CF_CONNECTING_IP` unset. Deploy the invitation functions first, then the Vercel app, and verify direct endpoint rejection, distinct rate-limit buckets and real preview, join and reconnect. [Rollout](../docs/OPERATIONS.md#production-qr-ingress-rollout)
+**Done:** `INVITATION_PROXY_SECRET` is provisioned in Vercel Production and hosted Supabase `thgzhsxsicjttmkdguzw` (with `INVITATION_TRUST_CF_CONNECTING_IP` unset), `preview-invitation` and `redeem-invitation` v3 are `ACTIVE`, and commit `c8e7fb3` is live as Vercel Production `dpl_9EgLTBdsKcTSiLeY71Tc694mczEF` (`READY` at `https://kasambahai.vercel.app`). Production integration QA passed: direct unauthenticated POSTs to both Supabase function hosts returned HTTP 403 `invalid_request` with 0 bucket impact; 11 sequential preview requests rotating forged IP headers (`X-Vercel-Forwarded-For`, `X-Forwarded-For`, `X-Real-IP`, `X-Invitation-Client-IP`) returned HTTP 200 `not_found` for 1–10 and HTTP 429 `too_many_attempts` for 11 inside one `preview_failed_ip` bucket; disposable-fixture checks passed valid join preview, join redemption + `helper_qr` session binding, Reconnect QR (`rebind`) + old-session revocation, unknown/expired/used/replayed rejection, single-winner concurrent redemption, and bound helper permissions/household isolation (including unbound-session blocking), with all disposable records deleted and verified back to exact baseline counts. No real emails were sent. [Release report](../output/vercel-deploy/production-qr-proxy-release-REPORT.md) · [Integration QA](../output/release-readiness-qa/production-qr-proxy-integration-qa.md)
+
+**Not verified / still open:** (1) second-IP rate-limit check (only one egress IP was available during QA), (2) deploying `manage-helper-access` and `finalize-attachment` Edge Functions, (3) aligning hosted Auth templates/settings and running one controlled Resend SMTP sign-in email test, (4) interactive authenticated browser UI and real-phone camera QA on `/join` -> `/join-confirm` -> helper dashboard, and (5) Phase 1 M1–M12 acceptance. [Rollout](../docs/OPERATIONS.md#production-qr-ingress-rollout)
 
 ## 2026-12-14 — Hosted QR endpoints active, ingress prerequisite unresolved
 
