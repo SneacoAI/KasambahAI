@@ -1,5 +1,15 @@
 # Current project state
 
+## 2026-12-14 — Same-origin QR ingress implemented locally
+
+- The browser uses the Vercel invitation proxy on hosted builds. The proxy forwards a canonical Vercel client IP and a dedicated private credential to the two invitation functions on the fixed Supabase project. Both functions gate hosted calls before using the IP or calling Postgres. The existing rate-limit buckets and loopback CLI fixture are preserved.
+- `npm run check` passed with 272 domain tests, web export passed and `npm run qa:scanner` passed 14 checks. Production still runs the previous invitation functions. Provision the credential on both platforms, deploy the invitation functions and Vercel app, then run the live checks. [Rollout](../docs/OPERATIONS.md#production-qr-ingress-rollout)
+
+## 2026-12-14 — Production QR functions deployed with joining blocked by ingress
+
+- Hosted Supabase `thgzhsxsicjttmkdguzw` already had all 12 migrations through `20261211000100_web_auth.sql`. The dry run found no pending migrations. The QR task deployed `preview-invitation` and `redeem-invitation` and configured both production web origins. [Deployment receipt](../output/release-readiness-qa/production-qr-backend.md)
+- Live HTTPS checks confirmed CORS on both origins and HTTP 503 `temporarily_unavailable` from both functions with `INVITATION_TRUST_CF_CONNECTING_IP` unset. The hosted ingress gate still blocks token verification, redemption and a live helper session. The prior production scanner smoke covers camera interaction only. [QR ingress release gate](../docs/OPERATIONS.md#web-hosting-requirements-hosting-neutral)
+
 ## 2026-12-13 — Production smoke QA of the /join scanner passed
 
 - This supersedes the "camera was not tapped" and "no recorded result here yet" notes in the release entry below.

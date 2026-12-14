@@ -74,7 +74,7 @@ Screenshot: `output/verification/chore-completion-2026-11-17.jpg` (local ignored
 - Lost-response/retry and rapid-double-click injection for purchase and Kids forms; read-error retry screens.
 - Each School/Meals/Medicine note variant, medicine acknowledgment and owner-only restrictions exercised through UI (database tests are separate).
 - Chore reference/completion photo upload through UI and real camera permissions; receipt gallery upload was already observed.
-- New-member QR redemption and helper deactivate/reactivate UI; physical scan and real SMS.
+- New-member QR redemption, reconnect and helper deactivate/reactivate UI. The scanner's local camera checks passed on 14 December 2026. Live preview and redemption await the [production QR ingress rollout](OPERATIONS.md#production-qr-ingress-rollout) and physical phone checks.
 - Phone layouts, hosted backend, production migration and full M1–M12 acceptance evidence.
 
 Known follow-up: shared child notes currently show the category/title but not the child's first name; evaluate multi-child disambiguation without broadening child-profile access. Create-note/profile retries also need deliberate lost-response testing before claiming retry safety.

@@ -136,6 +136,33 @@ export const setMemberStatus = (membershipId: string, active: boolean) =>
 
 // --- invitations ---------------------------------------------------------------
 
+async function postInvitation<T>(action: 'preview' | 'redeem', body: Record<string, unknown>): Promise<T> {
+  // Local Supabase CLI testing still uses the direct loopback function with its separate fixture gate.
+  const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(supabaseUrl)) {
+    return invoke<T>(`${action}-invitation`, body);
+  }
+
+  let response;
+  try {
+    response = await fetch(`/api/invitations/${action}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'omit',
+      redirect: 'error',
+      body: JSON.stringify(body),
+    });
+  } catch (error) {
+    throw asApiError(error);
+  }
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || payload == null) {
+    const code = typeof payload?.code === 'string' ? payload.code : 'temporarily_unavailable';
+    throw new ApiError(toAppError({ code }));
+  }
+  return payload as T;
+}
+
 export type InviteKind = 'join' | 'rebind';
 export type Invitation = { invitation_id: string; token: string; expires_at: string; kind: InviteKind; target_membership_id: string | null };
 export type InvitationRow = {
@@ -168,7 +195,7 @@ export type InvitePreview = {
   expires_at: string | null;
 };
 /** Unauthenticated: looks at a QR code without using it up. */
-export const previewInvitation = (token: string) => invoke<InvitePreview>('preview-invitation', { token });
+export const previewInvitation = (token: string) => postInvitation<InvitePreview>('preview', { token });
 
 export type HelperDetails = { display_name: string; job_label: string | null; contact_phone: string | null };
 export type RedeemResult =
@@ -182,7 +209,7 @@ export type RedeemResult =
   | { ok: false; reason: 'not_found' | 'expired' | 'revoked' | 'used' };
 /** Unauthenticated: uses up the QR code and returns a restricted helper session. A Reconnect QR takes no details. */
 export const redeemInvitation = (token: string, details?: HelperDetails) =>
-  invoke<RedeemResult>('redeem-invitation', details ? { token, ...details } : { token });
+  postInvitation<RedeemResult>('redeem', details ? { token, ...details } : { token });
 
 // --- chores ----------------------------------------------------------------------
 

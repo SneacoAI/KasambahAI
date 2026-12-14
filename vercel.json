@@ -5,7 +5,7 @@
   "buildCommand": "npx expo export --platform web",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/:path((?!_expo/|assets/).*)", "destination": "/index.html" }
+    { "source": "/:path((?!api/|_expo/|assets/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "source": "/:path((?!_expo/static/|assets/).*)",
+      "source": "/:path((?!api/|_expo/static/|assets/).*)",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     },
     {

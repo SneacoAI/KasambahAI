@@ -1,10 +1,9 @@
-import { endpoint, json } from "../_shared/cors.ts";
-import { allowAttempt, clientAddress, normalizeToken } from "../_shared/invitations.ts";
+import { json } from "../_shared/cors.ts";
+import { allowAttempt, invitationEndpoint, normalizeToken } from "../_shared/invitations.ts";
 import { asService } from "../_shared/supabase.ts";
 
-Deno.serve(endpoint(async (req, body) => {
+Deno.serve(invitationEndpoint(async (req, body, address) => {
   const admin = asService();
-  const address = clientAddress(req);
   if (!await allowAttempt(admin, "preview_ip", address) || !await allowAttempt(admin, "preview_failed_ip", address, false)) {
     return json(req, 429, { code: "too_many_attempts" });
   }

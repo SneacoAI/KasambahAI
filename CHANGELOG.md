@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-14 — Same-origin QR invitation ingress
+
+- Implemented a Vercel proxy for QR preview and redemption. It uses Vercel's client IP and authenticates to the two Supabase invitation functions. The existing Postgres rate limits, loopback test mode and browser CSP are preserved. Production provisioning and rollout are pending. [Rollout](docs/OPERATIONS.md#production-qr-ingress-rollout)
+
+## 2026-12-14 — Production QR functions deployed
+
+- Deployed `preview-invitation` and `redeem-invitation` to hosted Supabase and verified the 12 existing migration versions and CORS on both production web origins. Both functions return HTTP 503 while ingress trust is unset, so production QR joining still awaits ingress verification and a live redemption test. [Deployment receipt](output/release-readiness-qa/production-qr-backend.md)
+
 ## 2026-12-13 — Production smoke QA of the /join scanner passed
 
 - Documentation-only correction: production smoke QA of `https://kasambahai.vercel.app/join` (deployment `dpl_DYWL5gWV3JABbSKmMmka3HZACPqc`, `dc71e14`) passed, superseding the "camera was not tapped on production" line below. Gemini 4 Hydrogen Medium, headless Chromium, at 390x844, 320x640 and 1280x800: HTTP 200, 0 console, page, network, HTTP >= 400 or CSP errors, no horizontal overflow, scanner and manual code fallback visible. A fake-camera smoke confirmed tap-only `getUserMedia` and Stop camera teardown; without a camera grant the blocked-camera fallback rendered.

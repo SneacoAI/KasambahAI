@@ -1,5 +1,5 @@
-import { endpoint, json } from "../_shared/cors.ts";
-import { allowAttempt, clientAddress, normalizeToken } from "../_shared/invitations.ts";
+import { json } from "../_shared/cors.ts";
+import { allowAttempt, invitationEndpoint, normalizeToken } from "../_shared/invitations.ts";
 import { asService, mintHelperSession, sessionId, type Service } from "../_shared/supabase.ts";
 
 type Refusal = { ok: false; reason: string };
@@ -61,10 +61,10 @@ async function finishSession(
   }
 }
 
-Deno.serve(endpoint(async (req, body) => {
+Deno.serve(invitationEndpoint(async (req, body, address) => {
   const admin = asService();
   const token = normalizeToken(body.token);
-  if (!await allowAttempt(admin, "redeem_ip", clientAddress(req))
+  if (!await allowAttempt(admin, "redeem_ip", address)
     || (token && !await allowAttempt(admin, "redeem_failed_token", token, false))) {
     return json(req, 429, { code: "too_many_attempts" });
   }

@@ -1,4 +1,6 @@
-import { isIP } from "node:net";
+import { timingSafeEqual } from "node:crypto";
+import { endpoint, json } from "./cors.ts";
+import { canonicalClientIp, isProxySecret, PROXY_IP_HEADER, PROXY_SECRET_ENV, PROXY_SECRET_HEADER } from "./invitation-ingress.ts";
 import type { Service } from "./supabase.ts";
 
 export function normalizeToken(input: unknown): string | null {
@@ -6,29 +8,33 @@ export function normalizeToken(input: unknown): string | null {
   return /^[a-f0-9]{64}$/.test(token) ? token : null;
 }
 
-export function clientAddress(req: Request): string {
-  const trust = Deno.env.get("INVITATION_TRUST_CF_CONNECTING_IP");
-  const peer = req.headers.get("cf-connecting-ip")?.trim() ?? "";
-  // CLI test runs use a loopback-bound gateway and send one fixed address.
-  const localTest = trust === "local-test" && Deno.env.get("SUPABASE_URL") === "http://kong:8000"
-    && peer === "127.0.0.1";
-  const family = isIP(peer);
-  // Enable general trust only behind verified ingress that overwrites this header on every route.
-  if ((trust === "true" || localTest) && family && !peer.includes("%")) {
-    let address = family === 6 ? new URL(`http://[${peer}]`).hostname.slice(1, -1) : peer;
-    const mappedIPv4 = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(address);
-    if (mappedIPv4) {
-      const high = parseInt(mappedIPv4[1], 16);
-      const low = parseInt(mappedIPv4[2], 16);
-      address = [high >> 8, high & 255, low >> 8, low & 255].join(".");
+const encoder = new TextEncoder();
+
+export function invitationEndpoint(
+  handler: (req: Request, body: Record<string, unknown>, address: string) => Promise<Response>,
+) {
+  // Preserve the loopback-only Supabase CLI fixture and its normal method/body checks.
+  const localEndpoint = endpoint(async (req, body) => {
+    if (Deno.env.get("INVITATION_TRUST_CF_CONNECTING_IP") === "local-test"
+      && req.headers.get("cf-connecting-ip") === "127.0.0.1") {
+      return handler(req, body, "127.0.0.1");
     }
-    // Pseudo IPv4 uses Class E. Cross-zone Worker requests share a fixed IPv6 address.
-    const pseudoIPv4 = isIP(address) === 4 && Number(address.split(".", 1)[0]) >= 240;
-    if (!pseudoIPv4 && address !== "2a06:98c0:3600::103" && address !== "::" && address !== "0.0.0.0") {
-      return address;
+    return json(req, 503, { code: "temporarily_unavailable" });
+  });
+
+  return async (req: Request) => {
+    if (Deno.env.get("SUPABASE_URL") === "http://kong:8000") return localEndpoint(req);
+
+    const expected = Deno.env.get(PROXY_SECRET_ENV);
+    const supplied = req.headers.get(PROXY_SECRET_HEADER);
+    if (!isProxySecret(expected) || !isProxySecret(supplied)
+      || !timingSafeEqual(encoder.encode(expected), encoder.encode(supplied))) {
+      return json(req, 403, { code: "invalid_request" });
     }
-  }
-  throw new Error("invitation_client_ip_unavailable");
+    const address = canonicalClientIp(req.headers.get(PROXY_IP_HEADER));
+    if (!address) return json(req, 503, { code: "temporarily_unavailable" });
+    return endpoint((request, body) => handler(request, body, address))(req);
+  };
 }
 
 type Bucket = "preview_ip" | "preview_failed_ip" | "redeem_ip" | "redeem_failed_token";

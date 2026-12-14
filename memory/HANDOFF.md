@@ -1,5 +1,13 @@
 # Development handoff
 
+## 2026-12-14 — QR proxy rollout remains pending
+
+The same-origin invitation proxy and its Edge Function credential checks are implemented locally. The next authorized rollout needs `INVITATION_PROXY_SECRET` in Vercel Production and hosted Supabase. Keep `INVITATION_TRUST_CF_CONNECTING_IP` unset. Deploy the invitation functions first, then the Vercel app, and verify direct endpoint rejection, distinct rate-limit buckets and real preview, join and reconnect. [Rollout](../docs/OPERATIONS.md#production-qr-ingress-rollout)
+
+## 2026-12-14 — Hosted QR endpoints active, ingress prerequisite unresolved
+
+The migration ledger matches all 12 repository versions. `preview-invitation` and `redeem-invitation` are active on the production Supabase project with both app origins allowed. Both return HTTP 503 with trust unset, as verified over HTTPS. The coordinator has the blocker. Establish approved, verified ingress for the client-address limiter or approve a replacement limiter that preserves abuse protections. Then verify valid, invalid, expired and replayed tokens, a single authorized helper session, and household isolation with a disposable fixture. No synthetic records or emails were created. [Deployment receipt](../output/release-readiness-qa/production-qr-backend.md)
+
 ## 2026-12-13 — Production smoke QA of the /join scanner passed
 
 **Done:** interactive production smoke QA of `https://kasambahai.vercel.app/join` passed (Gemini 4 Hydrogen Medium, headless Chromium, deployment `dpl_DYWL5gWV3JABbSKmMmka3HZACPqc` from `dc71e14`; receipt `C:/Users/johnk/AppData/Roaming/orca/agy-sessions/0a73ae46094577f523dbad695ce2f4e2/brain/73880add-0655-4079-9d52-e531b8d4f5c1/prod-smoke-qa-report.md`). At 390x844, 320x640 and 1280x800 the page returned 200 with 0 console, page, network, HTTP >= 400 or CSP errors, no horizontal overflow, and both **Scan QR code** and the manual code fallback visible. A fake-camera smoke on the live site confirmed the camera opens only after the tap and **Stop camera** tears it down; without a camera grant, the blocked-camera fallback rendered. Nothing was submitted or redeemed and no settings were touched. This supersedes the "camera was not tapped" and "no recorded result here yet" notes in the release entry below. A later docs-only commit also deployed as `dpl_D1y38k2QM6xbanMCzjaAK1NQHndA` (`READY`, same app code). **Not verified:** QR decode or redemption on production, real phone cameras, and whole-app flows. **Still blocked:** QR redemption, until hosted Edge Functions and migrations are deployed and verified. **Next:** deploy and verify the Edge Functions and migrations, then test the scanner end to end on real phones.
